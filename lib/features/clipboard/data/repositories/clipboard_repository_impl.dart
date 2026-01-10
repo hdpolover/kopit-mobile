@@ -33,6 +33,10 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
               createdAt: row.createdAt,
               isPinned: row.isPinned,
               category: row.category,
+              type: row.type ?? 'text',
+              isSensitive: row.isSensitive ?? false,
+              summary: row.summary,
+              copyCount: row.copyCount ?? 0,
             ),
           )
           .toList();
@@ -84,7 +88,11 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   }
 
   @override
-  Future<void> addClipboardItem(String content) async {
+  Future<void> addClipboardItem(
+    String content, {
+    String type = 'text',
+    bool isSensitive = false,
+  }) async {
     // Trim whitespace
     final trimmed = content.trim();
 
@@ -98,12 +106,12 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     final exists = await contentExists(trimmed);
     if (exists) return; // Silently ignore duplicates
 
-    await _db
-        .into(_db.clipboardClips)
-        .insert(
+    await _db.into(_db.clipboardClips).insert(
           ClipboardClipsCompanion.insert(
             content: trimmed,
             createdAt: DateTime.now(),
+            type: Value(type),
+            isSensitive: Value(isSensitive),
           ),
         );
   }
@@ -175,6 +183,10 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
         createdAt: createdAt,
         isPinned: isPinned,
         category: row.readNullable<String>('category'),
+        type: row.readNullable<String>('type') ?? 'text',
+        isSensitive: row.readNullable<bool>('is_sensitive') ?? false,
+        summary: row.readNullable<String>('summary'),
+        copyCount: row.readNullable<int>('copy_count') ?? 0,
       );
     }).toList();
   }

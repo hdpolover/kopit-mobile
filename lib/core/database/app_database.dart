@@ -17,7 +17,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -34,6 +34,14 @@ class AppDatabase extends _$AppDatabase {
               'CREATE INDEX IF NOT EXISTS idx_created_at ON clipboard_clips(created_at DESC);');
           await customStatement(
               'CREATE INDEX IF NOT EXISTS idx_pinned_date ON clipboard_clips(is_pinned DESC, created_at DESC);');
+        }
+
+        if (from < 3) {
+          // AI & Analytics columns added in v3
+          await m.addColumn(clipboardClips, clipboardClips.type);
+          await m.addColumn(clipboardClips, clipboardClips.isSensitive);
+          await m.addColumn(clipboardClips, clipboardClips.summary);
+          await m.addColumn(clipboardClips, clipboardClips.copyCount);
         }
       },
     );
