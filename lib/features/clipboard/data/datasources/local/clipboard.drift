@@ -6,6 +6,10 @@ CREATE TABLE clipboard_clips (
     category TEXT
 );
 
+CREATE INDEX idx_content_hash ON clipboard_clips(substr(content, 1, 100));
+CREATE INDEX idx_created_at ON clipboard_clips(created_at DESC);
+CREATE INDEX idx_pinned_date ON clipboard_clips(is_pinned DESC, created_at DESC);
+
 CREATE VIRTUAL TABLE clipboard_search USING fts5(
     content,
     tokenize = 'porter'

@@ -17,7 +17,27 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (Migrator m) async {
+        await m.createAll();
+      },
+      onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 2) {
+          // Indexes added in v2
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_content_hash ON clipboard_clips(substr(content, 1, 100));');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_created_at ON clipboard_clips(created_at DESC);');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_pinned_date ON clipboard_clips(is_pinned DESC, created_at DESC);');
+        }
+      },
+    );
+  }
 }
 
 LazyDatabase _openConnection() {
