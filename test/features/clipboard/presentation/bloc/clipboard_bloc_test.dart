@@ -1,8 +1,16 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:kopit/core/usecases/usecase.dart';
+import 'package:kopit/core/error/failures.dart';
 import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
-import 'package:kopit/features/clipboard/domain/repositories/clipboard_repository.dart';
+import 'package:kopit/features/clipboard/domain/usecases/add_clipboard_item.dart';
+import 'package:kopit/features/clipboard/domain/usecases/delete_all_clipboard_items.dart';
+import 'package:kopit/features/clipboard/domain/usecases/delete_clipboard_item.dart';
+import 'package:kopit/features/clipboard/domain/usecases/get_clipboard_items.dart';
+import 'package:kopit/features/clipboard/domain/usecases/search_clipboard_items.dart';
+import 'package:kopit/features/clipboard/domain/usecases/toggle_pin_item.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
-import 'package:kopit/features/clipboard/presentation/bloc/clipboard_event.dart';
+import 'package:kopit/features/clipboard/presentation/bloc/clipboard_event.dart' as clipboard_events;
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
@@ -10,14 +18,42 @@ import 'package:mockito/mockito.dart';
 
 import 'clipboard_bloc_test.mocks.dart';
 
-@GenerateMocks([ClipboardRepository])
+@GenerateMocks([
+  GetClipboardItems,
+  AddClipboardItem,
+  DeleteClipboardItem,
+  TogglePinItem,
+  SearchClipboardItems,
+  DeleteAllClipboardItems,
+])
 void main() {
   late ClipboardBloc clipboardBloc;
-  late MockClipboardRepository mockClipboardRepository;
+  late MockGetClipboardItems mockGetClipboardItems;
+  late MockAddClipboardItem mockAddClipboardItem;
+  late MockDeleteClipboardItem mockDeleteClipboardItem;
+  late MockTogglePinItem mockTogglePinItem;
+  late MockSearchClipboardItems mockSearchClipboardItems;
+  late MockDeleteAllClipboardItems mockDeleteAllClipboardItems;
 
   setUp(() {
-    mockClipboardRepository = MockClipboardRepository();
-    clipboardBloc = ClipboardBloc(mockClipboardRepository);
+    provideDummy<Either<Failure, void>>(const Right(null));
+    provideDummy<Either<Failure, List<ClipboardItem>>>(const Right([]));
+    
+    mockGetClipboardItems = MockGetClipboardItems();
+    mockAddClipboardItem = MockAddClipboardItem();
+    mockDeleteClipboardItem = MockDeleteClipboardItem();
+    mockTogglePinItem = MockTogglePinItem();
+    mockSearchClipboardItems = MockSearchClipboardItems();
+    mockDeleteAllClipboardItems = MockDeleteAllClipboardItems();
+
+    clipboardBloc = ClipboardBloc(
+      mockGetClipboardItems,
+      mockAddClipboardItem,
+      mockDeleteClipboardItem,
+      mockTogglePinItem,
+      mockSearchClipboardItems,
+      mockDeleteAllClipboardItems,
+    );
   });
 
   tearDown(() {
@@ -36,13 +72,13 @@ void main() {
   });
 
   blocTest<ClipboardBloc, ClipboardState>(
-    'emits [ClipboardLoading, ClipboardLoaded] when LoadClipboardItems is added and repository returns data',
+    'emits [ClipboardLoading, ClipboardLoaded] when LoadClipboardItems is added and usecase returns data',
     build: () {
-      when(mockClipboardRepository.getClipboardItems())
+      when(mockGetClipboardItems.call(limit: anyNamed('limit')))
           .thenAnswer((_) => Stream.value(tClipboardList));
       return clipboardBloc;
     },
-    act: (bloc) => bloc.add(LoadClipboardItems()),
+    act: (bloc) => bloc.add(clipboard_events.LoadClipboardItems()),
     expect: () => [
       ClipboardLoading(),
       ClipboardLoaded(tClipboardList),
@@ -50,13 +86,13 @@ void main() {
   );
 
   blocTest<ClipboardBloc, ClipboardState>(
-    'emits [ClipboardError] when LoadClipboardItems is added and repository throws error',
+    'emits [ClipboardError] when LoadClipboardItems is added and usecase throws error',
     build: () {
-      when(mockClipboardRepository.getClipboardItems())
+      when(mockGetClipboardItems.call(limit: anyNamed('limit')))
           .thenAnswer((_) => Stream.error('Error loading clips'));
       return clipboardBloc;
     },
-    act: (bloc) => bloc.add(LoadClipboardItems()),
+    act: (bloc) => bloc.add(clipboard_events.LoadClipboardItems()),
     expect: () => [
       ClipboardLoading(),
       const ClipboardError('Error loading clips'),
@@ -64,45 +100,47 @@ void main() {
   );
 
   blocTest<ClipboardBloc, ClipboardState>(
-    'calls addClipboardItem on repository when AddClipboardItem is added',
+    'calls AddClipboardItem usecase when AddClipboardItem is added',
     build: () {
-      when(mockClipboardRepository.addClipboardItem(any))
-          .thenAnswer((_) async => Future.value());
+      when(mockAddClipboardItem.call(any))
+          .thenAnswer((_) async => const Right(null));
       return clipboardBloc;
     },
-    act: (bloc) => bloc.add(const AddClipboardItem('New Clip')),
+    act: (bloc) => bloc.add(const clipboard_events.AddClipboardItem('New Clip')),
     verify: (bloc) {
-      verify(mockClipboardRepository.addClipboardItem('New Clip')).called(1);
+      verify(mockAddClipboardItem.call('New Clip')).called(1);
     },
   );
 
   blocTest<ClipboardBloc, ClipboardState>(
-    'calls deleteClipboardItem on repository when DeleteClipboardItem is added',
+    'calls DeleteClipboardItem usecase when DeleteClipboardItem is added',
     build: () {
-      when(mockClipboardRepository.deleteClipboardItem(any))
-          .thenAnswer((_) async => Future.value());
+      when(mockDeleteClipboardItem.call(any))
+          .thenAnswer((_) async => const Right(null));
       return clipboardBloc;
     },
-    act: (bloc) => bloc.add(const DeleteClipboardItem(1)),
+    act: (bloc) => bloc.add(const clipboard_events.DeleteClipboardItem(1)),
     verify: (bloc) {
-      verify(mockClipboardRepository.deleteClipboardItem(1)).called(1);
+      verify(mockDeleteClipboardItem.call(1)).called(1);
     },
   );
 
   blocTest<ClipboardBloc, ClipboardState>(
     'emits [ClipboardLoading, ClipboardLoaded] when SearchClipboardItems is added',
     build: () {
-      when(mockClipboardRepository.searchClipboardItems(any))
-          .thenAnswer((_) async => tClipboardList);
+      when(mockSearchClipboardItems.call(any))
+          .thenAnswer((_) async => Right(tClipboardList));
       return clipboardBloc;
     },
-    act: (bloc) => bloc.add(const SearchClipboardItems('Test')),
+    act: (bloc) => bloc.add(const clipboard_events.SearchClipboardItems('Test')),
     expect: () => [
       ClipboardLoading(),
-      ClipboardLoaded(tClipboardList),
+      // Expect isSearchResult to be true
+      ClipboardLoaded(tClipboardList, hasMore: false, isSearchResult: true),
     ],
     verify: (bloc) {
-      verify(mockClipboardRepository.searchClipboardItems('Test')).called(1);
+      verify(mockSearchClipboardItems.call('Test')).called(1);
     },
   );
 }
+

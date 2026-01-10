@@ -2,7 +2,13 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import '../../domain/entities/clipboard_item.dart';
-import '../../domain/repositories/clipboard_repository.dart';
+import '../../domain/usecases/add_clipboard_item.dart' as usecase;
+import '../../domain/usecases/delete_all_clipboard_items.dart' as usecase;
+import '../../domain/usecases/delete_clipboard_item.dart' as usecase;
+import '../../domain/usecases/get_clipboard_items.dart' as usecase;
+import '../../domain/usecases/search_clipboard_items.dart' as usecase;
+import '../../domain/usecases/toggle_pin_item.dart' as usecase;
+import '../../../../core/usecases/usecase.dart';
 import 'clipboard_event.dart';
 import 'clipboard_state.dart';
 
@@ -23,14 +29,27 @@ class _ClipboardErrorEvent extends ClipboardEvent {
 
 @injectable
 class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
-  final ClipboardRepository _repository;
+  final usecase.GetClipboardItems _getClipboardItems;
+  final usecase.AddClipboardItem _addClipboardItem;
+  final usecase.DeleteClipboardItem _deleteClipboardItem;
+  final usecase.TogglePinItem _togglePinItem;
+  final usecase.SearchClipboardItems _searchClipboardItems;
+  final usecase.DeleteAllClipboardItems _deleteAllClipboardItems;
+  
   StreamSubscription? _clipboardSubscription;
   static const int _initialLimit = 10;
   static const int _maxLimit = 50;
   static const int _loadMoreIncrement = 10;
   int _currentLimit = _initialLimit;
 
-  ClipboardBloc(this._repository) : super(ClipboardLoading()) {
+  ClipboardBloc(
+    this._getClipboardItems,
+    this._addClipboardItem,
+    this._deleteClipboardItem,
+    this._togglePinItem,
+    this._searchClipboardItems,
+    this._deleteAllClipboardItems,
+  ) : super(ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
     on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
     on<AddClipboardItem>(_onAddClipboardItem);
@@ -70,8 +89,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     _currentLimit = _initialLimit;
     _clipboardSubscription?.cancel();
     // Start with 10 items, max 50
-    _clipboardSubscription = _repository
-        .getClipboardItems(limit: _currentLimit)
+    _clipboardSubscription = _getClipboardItems(limit: _currentLimit)
         .listen(
           (items) => add(_ClipboardUpdated(items)),
           onError: (error) => add(_ClipboardErrorEvent(error.toString())),
@@ -94,8 +112,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
 
     // Cancel and restart with new limit
     _clipboardSubscription?.cancel();
-    _clipboardSubscription = _repository
-        .getClipboardItems(limit: _currentLimit)
+    _clipboardSubscription = _getClipboardItems(limit: _currentLimit)
         .listen(
           (items) => add(_ClipboardUpdated(items)),
           onError: (error) => add(_ClipboardErrorEvent(error.toString())),
@@ -106,33 +123,33 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     AddClipboardItem event,
     Emitter<ClipboardState> emit,
   ) async {
-    try {
-      await _repository.addClipboardItem(event.content);
-    } catch (e) {
-      emit(ClipboardError(e.toString()));
-    }
+    final result = await _addClipboardItem(event.content);
+    result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (_) {},
+    );
   }
 
   void _onDeleteClipboardItem(
     DeleteClipboardItem event,
     Emitter<ClipboardState> emit,
   ) async {
-    try {
-      await _repository.deleteClipboardItem(event.id);
-    } catch (e) {
-      emit(ClipboardError(e.toString()));
-    }
+     final result = await _deleteClipboardItem(event.id);
+     result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (_) {},
+    );
   }
 
   void _onTogglePinItem(
     TogglePinItem event,
     Emitter<ClipboardState> emit,
   ) async {
-    try {
-      await _repository.togglePin(event.id);
-    } catch (e) {
-      emit(ClipboardError(e.toString()));
-    }
+    final result = await _togglePinItem(event.id);
+     result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (_) {},
+    );
   }
 
   void _onSearchClipboardItems(
@@ -147,13 +164,11 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     _clipboardSubscription?.cancel();
     emit(ClipboardLoading());
 
-    try {
-      final results = await _repository.searchClipboardItems(event.query);
-      // Search results are already limited to 50 and don't support pagination
-      emit(ClipboardLoaded(results, hasMore: false, isSearchResult: true));
-    } catch (e) {
-      emit(ClipboardError(e.toString()));
-    }
+    final result = await _searchClipboardItems(event.query);
+    result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (results) => emit(ClipboardLoaded(results, hasMore: false, isSearchResult: true)),
+    );
   }
 
   void _onSortClipboardItems(
@@ -192,11 +207,11 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     ClearAllClipboardItems event,
     Emitter<ClipboardState> emit,
   ) async {
-    try {
-      await _repository.deleteAllClipboardItems();
-    } catch (e) {
-      emit(ClipboardError(e.toString()));
-    }
+    final result = await _deleteAllClipboardItems(NoParams());
+     result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (_) {},
+    );
   }
 
   @override
