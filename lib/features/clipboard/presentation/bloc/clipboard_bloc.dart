@@ -139,7 +139,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     SearchClipboardItems event,
     Emitter<ClipboardState> emit,
   ) async {
-    if (event.query.isEmpty) {
+    if (event.query.trim().isEmpty) {
       add(LoadClipboardItems());
       return;
     }
@@ -150,7 +150,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     try {
       final results = await _repository.searchClipboardItems(event.query);
       // Search results are already limited to 50 and don't support pagination
-      emit(ClipboardLoaded(results, hasMore: false));
+      emit(ClipboardLoaded(results, hasMore: false, isSearchResult: true));
     } catch (e) {
       emit(ClipboardError(e.toString()));
     }

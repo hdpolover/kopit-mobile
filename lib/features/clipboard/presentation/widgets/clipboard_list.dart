@@ -41,23 +41,24 @@ class ClipboardList extends StatelessWidget {
         }
 
         final item = items[index];
-        return Dismissible(
-          key: Key(item.id.toString()),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            alignment: Alignment.centerRight,
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.only(right: 20.0),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.error,
-              borderRadius: BorderRadius.circular(8),
+        return RepaintBoundary(
+          child: Dismissible(
+            key: ValueKey('clip_${item.id}_${item.isPinned}'),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.only(right: 20.0),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.error,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.delete_outline,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
-            child: const Icon(
-              Icons.delete_outline,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
           onDismissed: (direction) {
             context.read<ClipboardBloc>().add(DeleteClipboardItem(item.id));
             ScaffoldMessenger.of(context).showSnackBar(
@@ -79,7 +80,7 @@ class ClipboardList extends StatelessWidget {
               context.read<ClipboardBloc>().add(TogglePinItem(item.id));
             },
           ),
-        );
+        ));
       }, childCount: items.length + (hasMore ? 1 : 0)),
     );
   }
