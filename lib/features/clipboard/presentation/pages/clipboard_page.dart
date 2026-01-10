@@ -83,6 +83,7 @@ class _ClipboardViewState extends State<ClipboardView> {
                 SliverAppBar(
                   floating: true,
                   snap: true,
+                  titleSpacing: _isSearchExpanded ? 0 : null,
                   title: _isSearchExpanded
                       ? ClipboardSearchField(
                           key: const ValueKey('search_field'),

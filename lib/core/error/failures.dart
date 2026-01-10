@@ -19,3 +19,11 @@ class CacheFailure extends Failure {
 class DatabaseFailure extends Failure {
   const DatabaseFailure(super.message);
 }
+
+class ValidationFailure extends Failure {
+  const ValidationFailure(super.message);
+}
+
+class GenericFailure extends Failure {
+  const GenericFailure(super.message);
+}
