@@ -22,13 +22,13 @@ class ClipboardActionsMenu extends StatelessWidget {
               children: [
                 Icon(
                   Icons.delete_sweep_outlined,
-                  color: context.colorScheme.error,
+                  color: context.colorScheme.onSurface,
                   size: 20,
                 ),
                 const SizedBox(width: 12),
                 Text(
                   'Delete All Clips',
-                  style: TextStyle(color: context.colorScheme.error),
+                  style: TextStyle(color: context.colorScheme.onSurface),
                 ),
               ],
             ),

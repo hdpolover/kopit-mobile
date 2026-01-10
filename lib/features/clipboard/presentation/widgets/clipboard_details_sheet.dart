@@ -59,7 +59,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
                   onPressed: onCopy,
                   icon: Icon(
                     Icons.copy_all_outlined,
-                    color: context.colorScheme.primary,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                   tooltip: 'Copy',
                 ),
@@ -67,7 +67,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
                   onPressed: onDelete,
                   icon: Icon(
                     Icons.delete_outline,
-                    color: context.colorScheme.error,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                   tooltip: 'Delete',
                 ),

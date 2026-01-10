@@ -74,7 +74,7 @@ class ClipboardItemWidget extends StatelessWidget {
                     icon: Icon(
                       Icons.copy_all_outlined,
                       size: 18,
-                      color: context.colorScheme.primary,
+                      color: context.colorScheme.onSurfaceVariant,
                     ),
                     onPressed: onCopy,
                     padding: EdgeInsets.zero,

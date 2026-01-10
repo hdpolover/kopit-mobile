@@ -26,7 +26,7 @@ class ClipboardDeleteAllDialog {
           children: [
             Icon(
               Icons.delete_forever_outlined,
-              color: context.colorScheme.error,
+              color: context.colorScheme.onSurface,
               size: 48,
             ),
             const SizedBox(height: 16),
@@ -55,7 +55,7 @@ class ClipboardDeleteAllDialog {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: AppButton.error(
+                  child: AppButton.primary(
                     label: 'Delete All',
                     onPressed: () {
                       context.read<ClipboardBloc>().add(
