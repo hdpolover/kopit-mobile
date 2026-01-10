@@ -4,24 +4,49 @@ CREATE TABLE clipboard_clips (
     created_at DATETIME NOT NULL,
     is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
     category TEXT,
-    
-    -- AI & Analytics Fields
-    type TEXT DEFAULT 'text',         -- e.g., 'url', 'email', 'phone', 'code', 'color'
-    is_sensitive BOOLEAN DEFAULT FALSE, -- Mask in UI if true
-    summary TEXT,                     -- AI generated summary for long text
-    copy_count INTEGER DEFAULT 0      -- For usage analytics
+    type TEXT DEFAULT 'text',
+    is_sensitive BOOLEAN DEFAULT FALSE,
+    summary TEXT,
+    copy_count INTEGER DEFAULT 0
+);
+
+CREATE TABLE clipboard_usage_logs (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    clip_id INTEGER NOT NULL REFERENCES clipboard_clips(id) ON DELETE CASCADE,
+    interacted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    interaction_type TEXT NOT NULL DEFAULT 'copy'
+);
+
+CREATE TABLE clipboard_extracted_entities (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    clip_id INTEGER NOT NULL REFERENCES clipboard_clips(id) ON DELETE CASCADE,
+    entity_type TEXT NOT NULL,
+    entity_value TEXT NOT NULL,
+    start_offset INTEGER,
+    end_offset INTEGER
+);
+
+-- Chat: Store conversation history with the AI Assistant
+CREATE TABLE chat_messages (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    role TEXT NOT NULL, -- 'user' or 'ai'
+    content TEXT NOT NULL,
+    timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_content_hash ON clipboard_clips(substr(content, 1, 100));
 CREATE INDEX idx_created_at ON clipboard_clips(created_at DESC);
 CREATE INDEX idx_pinned_date ON clipboard_clips(is_pinned DESC, created_at DESC);
 
+CREATE INDEX idx_usage_date ON clipboard_usage_logs(interacted_at DESC);
+CREATE INDEX idx_entity_type ON clipboard_extracted_entities(entity_type);
+CREATE INDEX idx_chat_timestamp ON chat_messages(timestamp DESC);
+
 CREATE VIRTUAL TABLE clipboard_search USING fts5(
     content,
     tokenize = 'porter'
 );
 
--- Triggers to keep FTS in sync
 CREATE TRIGGER clipboard_clips_insert AFTER INSERT ON clipboard_clips BEGIN
   INSERT INTO clipboard_search(rowid, content) VALUES (new.id, new.content);
 END;

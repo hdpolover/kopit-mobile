@@ -17,7 +17,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -43,6 +43,26 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(clipboardClips, clipboardClips.summary);
           await m.addColumn(clipboardClips, clipboardClips.copyCount);
         }
+
+        if (from < 4) {
+          // Detailed logs and entities added in v4
+          await m.createTable(clipboardUsageLogs);
+          await m.createTable(clipboardExtractedEntities);
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_usage_date ON clipboard_usage_logs(interacted_at DESC);');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_entity_type ON clipboard_extracted_entities(entity_type);');
+        }
+
+        if (from < 5) {
+          // Chat messages added in v5
+          await m.createTable(chatMessages);
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_chat_timestamp ON chat_messages(timestamp DESC);');
+        }
+      },
+      beforeOpen: (details) async {
+        await customStatement('PRAGMA foreign_keys = ON');
       },
     );
   }

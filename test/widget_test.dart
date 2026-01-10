@@ -5,11 +5,16 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter_dotenv/flutter_dotenv.dart'; // Import dotenv
 import 'package:kopit/app/app.dart';
+import 'package:kopit/core/router/app_router.dart';
 import 'package:kopit/core/utils/clipboard_watcher_service.dart';
 import 'package:kopit/core/utils/share_intent_handler.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
+import 'package:kopit/features/settings/presentation/bloc/theme_bloc.dart'; // Import ThemeBloc
+import 'package:kopit/features/settings/presentation/bloc/theme_state.dart';
+import 'package:flutter/material.dart'; // Import for ThemeMode
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mockito/annotations.dart';
@@ -21,16 +26,27 @@ import 'widget_test.mocks.dart';
   ClipboardBloc,
   ShareIntentHandler,
   ClipboardWatcherService,
+  ThemeBloc, // Generate mock for ThemeBloc
 ])
 void main() {
   late MockClipboardBloc mockClipboardBloc;
   late MockShareIntentHandler mockShareIntentHandler;
   late MockClipboardWatcherService mockClipboardWatcherService;
+  late MockThemeBloc mockThemeBloc; // Mock instance
+  late AppRouter appRouter;
 
-  setUp(() {
+  setUp(() async {
+    // Load dotenv for testing
+    await dotenv.load(fileName: '.env.test', isOptional: true, mergeWith: {
+      'APP_NAME': 'Kopit',
+      'FLAVOR': 'development',
+    });
+
     mockClipboardBloc = MockClipboardBloc();
     mockShareIntentHandler = MockShareIntentHandler();
     mockClipboardWatcherService = MockClipboardWatcherService();
+    mockThemeBloc = MockThemeBloc(); // Initialize mock
+    appRouter = AppRouter();
 
     // Setup GetIt
     final getIt = GetIt.instance;
@@ -38,12 +54,19 @@ void main() {
     getIt.registerSingleton<ClipboardBloc>(mockClipboardBloc);
     getIt.registerSingleton<ShareIntentHandler>(mockShareIntentHandler);
     getIt.registerSingleton<ClipboardWatcherService>(mockClipboardWatcherService);
+    getIt.registerSingleton<ThemeBloc>(mockThemeBloc); // Register mock
+    getIt.registerSingleton<AppRouter>(appRouter);
 
-    // Stub methods
+    // Stub methods for ClipboardBloc
     when(mockClipboardBloc.stream).thenAnswer((_) => Stream.value(ClipboardLoading()));
     when(mockClipboardBloc.state).thenReturn(ClipboardLoading());
     when(mockClipboardBloc.close()).thenAnswer((_) async {});
     when(mockClipboardBloc.add(any)).thenReturn(null);
+
+    // Stub methods for ThemeBloc
+    when(mockThemeBloc.stream).thenAnswer((_) => Stream.value(const ThemeState(themeMode: ThemeMode.system)));
+    when(mockThemeBloc.state).thenReturn(const ThemeState(themeMode: ThemeMode.system)); 
+    when(mockThemeBloc.close()).thenAnswer((_) async {});
   });
 
   tearDown(() {

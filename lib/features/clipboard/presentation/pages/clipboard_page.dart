@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/config/env_config.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/utils/share_intent_handler.dart';
 import '../../../../core/utils/clipboard_watcher_service.dart';
@@ -89,7 +90,7 @@ class _ClipboardViewState extends State<ClipboardView> {
                           key: const ValueKey('search_field'),
                           controller: _searchController,
                         )
-                      : null,
+                      : Text(EnvConfig.appName),
                   actions: [
                     IconButton(
                       icon: Icon(
