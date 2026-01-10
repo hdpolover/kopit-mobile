@@ -61,6 +61,29 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   }
 
   @override
+  Future<void> cleanupOldClips({int keepCount = 1000}) async {
+    await _db.customStatement('''
+      DELETE FROM clipboard_clips 
+      WHERE id NOT IN (
+        SELECT id FROM clipboard_clips 
+        WHERE is_pinned = 1
+        UNION ALL
+        SELECT id FROM clipboard_clips
+        WHERE is_pinned = 0
+        ORDER BY created_at DESC
+        LIMIT ?
+      )
+    ''', [keepCount]);
+  }
+
+  @override
+  Future<void> performMaintenance() async {
+    await cleanupOldClips(keepCount: 1000); // Keep last 1000 + all pinned
+    // Run VACUUM to reclaim space
+    await _db.customStatement('VACUUM');
+  }
+
+  @override
   Future<void> addClipboardItem(String content) async {
     // Trim whitespace
     final trimmed = content.trim();

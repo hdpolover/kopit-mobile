@@ -9,4 +9,6 @@ abstract class ClipboardRepository {
   Future<void> deleteAllClipboardItems();
   Future<List<ClipboardItem>> searchClipboardItems(String query);
   Future<bool> contentExists(String content);
+  Future<void> cleanupOldClips({int keepCount = 1000});
+  Future<void> performMaintenance();
 }
