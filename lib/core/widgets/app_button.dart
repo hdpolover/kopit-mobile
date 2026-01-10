@@ -86,7 +86,7 @@ class AppButton extends StatelessWidget {
         child: CircularProgressIndicator(
           strokeWidth: 2,
           valueColor: AlwaysStoppedAnimation<Color>(
-            context.colorScheme.onSurface.withOpacity(0.4),
+            context.colorScheme.onSurface.withValues(alpha: 0.4),
           ),
         ),
       ),

@@ -36,7 +36,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
               width: 32,
               height: 4,
               decoration: BoxDecoration(
-                color: context.colorScheme.outlineVariant.withOpacity(0.4),
+                color: context.colorScheme.outlineVariant.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -75,16 +75,18 @@ class ClipboardDetailsSheet extends StatelessWidget {
                   onPressed: onPinToggle,
                   icon: Icon(
                     item.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-                    color: item.isPinned ? context.colorScheme.primary : context.colorScheme.onSurfaceVariant,
+                    color: item.isPinned
+                        ? context.colorScheme.primary
+                        : context.colorScheme.onSurfaceVariant,
                   ),
                   tooltip: item.isPinned ? 'Unpin' : 'Pin',
                 ),
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Content
           Expanded(
             child: SingleChildScrollView(
@@ -99,7 +101,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
               ),
             ),
           ),
-          
+
           SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
         ],
       ),

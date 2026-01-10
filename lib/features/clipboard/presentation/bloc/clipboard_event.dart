@@ -47,11 +47,9 @@ class SearchClipboardItems extends ClipboardEvent {
 
 class ClearAllClipboardItems extends ClipboardEvent {}
 
-enum SortOrder {
-  newest,
-  oldest,
-  alphabetical,
-}
+class LoadMoreClipboardItems extends ClipboardEvent {}
+
+enum SortOrder { newest, oldest, alphabetical }
 
 class SortClipboardItems extends ClipboardEvent {
   final SortOrder order;
@@ -61,4 +59,3 @@ class SortClipboardItems extends ClipboardEvent {
   @override
   List<Object> get props => [order];
 }
-

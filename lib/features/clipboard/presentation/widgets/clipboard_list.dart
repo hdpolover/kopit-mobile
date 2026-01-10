@@ -10,53 +10,77 @@ import 'clipboard_item_widget.dart';
 
 class ClipboardList extends StatelessWidget {
   final List<ClipboardItem> items;
+  final bool hasMore;
 
-  const ClipboardList({super.key, required this.items});
+  const ClipboardList({super.key, required this.items, this.hasMore = false});
 
   @override
   Widget build(BuildContext context) {
     return SliverList(
-      delegate: SliverChildBuilderDelegate(
-        (context, index) {
-          final item = items[index];
-          return Dismissible(
-            key: Key(item.id.toString()),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              alignment: Alignment.centerRight,
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              padding: const EdgeInsets.only(right: 20.0),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.error,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
-            ),
-            onDismissed: (direction) {
-              context.read<ClipboardBloc>().add(DeleteClipboardItem(item.id));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('Item deleted'),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+      delegate: SliverChildBuilderDelegate((context, index) {
+        // Show load more button at the end if there are more items
+        if (index == items.length) {
+          return Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Center(
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  context.read<ClipboardBloc>().add(LoadMoreClipboardItems());
+                },
+                icon: const Icon(Icons.expand_more),
+                label: const Text('Load More'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
                   ),
                 ),
-              );
-            },
-            child: ClipboardItemWidget(
-              item: item,
-              onTap: () => _showDetails(context, item),
-              onCopy: () => _handleCopy(context, item),
-              onLongPress: () => _showDetails(context, item),
-              onPinToggle: () {
-                context.read<ClipboardBloc>().add(TogglePinItem(item.id));
-              },
+              ),
             ),
           );
-        },
-        childCount: items.length,
-      ),
+        }
+
+        final item = items[index];
+        return Dismissible(
+          key: Key(item.id.toString()),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.only(right: 20.0),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.error,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.delete_outline,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+          onDismissed: (direction) {
+            context.read<ClipboardBloc>().add(DeleteClipboardItem(item.id));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Item deleted'),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            );
+          },
+          child: ClipboardItemWidget(
+            item: item,
+            onTap: () => _showDetails(context, item),
+            onCopy: () => _handleCopy(context, item),
+            onLongPress: () => _showDetails(context, item),
+            onPinToggle: () {
+              context.read<ClipboardBloc>().add(TogglePinItem(item.id));
+            },
+          ),
+        );
+      }, childCount: items.length + (hasMore ? 1 : 0)),
     );
   }
 
@@ -66,9 +90,7 @@ class ClipboardList extends StatelessWidget {
       SnackBar(
         content: const Text('Copied to clipboard'),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
@@ -76,7 +98,7 @@ class ClipboardList extends StatelessWidget {
   void _showDetails(BuildContext context, ClipboardItem item) {
     // Capture the Bloc from the parent context
     final clipboardBloc = context.read<ClipboardBloc>();
-    
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

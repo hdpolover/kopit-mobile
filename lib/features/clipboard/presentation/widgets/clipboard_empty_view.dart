@@ -26,7 +26,9 @@ class ClipboardEmptyView extends StatelessWidget {
           Text(
             'Your clipboard history will appear here',
             style: context.textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+              color: context.colorScheme.onSurfaceVariant.withValues(
+                alpha: 0.7,
+              ),
             ),
           ),
         ],

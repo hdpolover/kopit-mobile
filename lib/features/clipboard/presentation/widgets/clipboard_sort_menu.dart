@@ -13,11 +13,17 @@ class ClipboardSortMenu extends StatelessWidget {
       tooltip: 'Sort & Filter',
       onSelected: (value) {
         if (value == 'sort_newest') {
-          context.read<ClipboardBloc>().add(const SortClipboardItems(SortOrder.newest));
+          context.read<ClipboardBloc>().add(
+            const SortClipboardItems(SortOrder.newest),
+          );
         } else if (value == 'sort_oldest') {
-          context.read<ClipboardBloc>().add(const SortClipboardItems(SortOrder.oldest));
+          context.read<ClipboardBloc>().add(
+            const SortClipboardItems(SortOrder.oldest),
+          );
         } else if (value == 'sort_alphabetical') {
-          context.read<ClipboardBloc>().add(const SortClipboardItems(SortOrder.alphabetical));
+          context.read<ClipboardBloc>().add(
+            const SortClipboardItems(SortOrder.alphabetical),
+          );
         }
       },
       itemBuilder: (BuildContext context) {

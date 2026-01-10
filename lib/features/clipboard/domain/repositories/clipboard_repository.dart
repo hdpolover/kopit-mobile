@@ -1,10 +1,12 @@
 import '../entities/clipboard_item.dart';
 
 abstract class ClipboardRepository {
-  Stream<List<ClipboardItem>> getClipboardItems();
+  Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0});
+  Future<int> getTotalCount();
   Future<void> addClipboardItem(String content);
   Future<void> deleteClipboardItem(int id);
   Future<void> togglePin(int id);
   Future<void> deleteAllClipboardItems();
   Future<List<ClipboardItem>> searchClipboardItems(String query);
+  Future<bool> contentExists(String content);
 }

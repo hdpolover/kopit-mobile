@@ -4,10 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 class ClipboardActionsMenu extends StatelessWidget {
   final VoidCallback onClearAll;
 
-  const ClipboardActionsMenu({
-    super.key,
-    required this.onClearAll,
-  });
+  const ClipboardActionsMenu({super.key, required this.onClearAll});
 
   @override
   Widget build(BuildContext context) {

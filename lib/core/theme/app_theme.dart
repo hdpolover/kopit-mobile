@@ -30,7 +30,7 @@ class AppTheme {
       ),
       searchBarTheme: SearchBarThemeData(
         elevation: WidgetStateProperty.all(0),
-        backgroundColor: WidgetStateProperty.all(Colors.grey.withOpacity(0.1)),
+        backgroundColor: WidgetStateProperty.all(Colors.grey.withValues(alpha: 0.1)),
         shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
       ),
     );
@@ -64,7 +64,7 @@ class AppTheme {
       ),
       searchBarTheme: SearchBarThemeData(
         elevation: WidgetStateProperty.all(0),
-        backgroundColor: WidgetStateProperty.all(Colors.grey.withOpacity(0.1)),
+        backgroundColor: WidgetStateProperty.all(Colors.grey.withValues(alpha: 0.1)),
         shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
       ),
     );

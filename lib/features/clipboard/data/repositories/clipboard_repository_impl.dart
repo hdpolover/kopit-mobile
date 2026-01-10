@@ -12,32 +12,77 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   ClipboardRepositoryImpl(this._db);
 
   @override
-  Stream<List<ClipboardItem>> getClipboardItems() {
-    return (_db.select(_db.clipboardClips)
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.isPinned, mode: OrderingMode.desc),
-            (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
-          ]))
-        .watch()
-        .map((rows) {
-      return rows.map((row) => ClipboardItem(
-        id: row.id,
-        content: row.content,
-        createdAt: row.createdAt,
-        isPinned: row.isPinned,
-        category: row.category,
-      )).toList();
+  Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0}) {
+    final query = _db.select(_db.clipboardClips)
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.isPinned, mode: OrderingMode.desc),
+        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+      ]);
+
+    // Apply pagination if limit is specified
+    if (limit != null) {
+      query.limit(limit, offset: offset);
+    }
+
+    return query.watch().map((rows) {
+      return rows
+          .map(
+            (row) => ClipboardItem(
+              id: row.id,
+              content: row.content,
+              createdAt: row.createdAt,
+              isPinned: row.isPinned,
+              category: row.category,
+            ),
+          )
+          .toList();
     });
   }
 
   @override
+  Future<int> getTotalCount() async {
+    final result = await _db
+        .customSelect(
+          'SELECT COUNT(*) as count FROM clipboard_clips',
+          readsFrom: {_db.clipboardClips},
+        )
+        .getSingle();
+    return result.read<int>('count');
+  }
+
+  @override
+  Future<bool> contentExists(String content) async {
+    final result =
+        await (_db.select(_db.clipboardClips)
+              ..where((t) => t.content.equals(content))
+              ..limit(1))
+            .get();
+    return result.isNotEmpty;
+  }
+
+  @override
   Future<void> addClipboardItem(String content) async {
-    await _db.into(_db.clipboardClips).insert(
-      ClipboardClipsCompanion.insert(
-        content: content,
-        createdAt: DateTime.now(),
-      ),
-    );
+    // Trim whitespace
+    final trimmed = content.trim();
+
+    // Validation
+    if (trimmed.isEmpty) return;
+    if (trimmed.length > 10000) {
+      throw Exception('Content exceeds maximum length (10,000 characters)');
+    }
+
+    // Check for duplicates
+    final exists = await contentExists(trimmed);
+    if (exists) return; // Silently ignore duplicates
+
+    await _db
+        .into(_db.clipboardClips)
+        .insert(
+          ClipboardClipsCompanion.insert(
+            content: trimmed,
+            createdAt: DateTime.now(),
+          ),
+        );
   }
 
   @override
@@ -47,7 +92,9 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
   @override
   Future<void> togglePin(int id) async {
-    final item = await (_db.select(_db.clipboardClips)..where((t) => t.id.equals(id))).getSingle();
+    final item = await (_db.select(
+      _db.clipboardClips,
+    )..where((t) => t.id.equals(id))).getSingle();
     await (_db.update(_db.clipboardClips)..where((t) => t.id.equals(id))).write(
       ClipboardClipsCompanion(isPinned: Value(!item.isPinned)),
     );
@@ -60,22 +107,51 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
   @override
   Future<List<ClipboardItem>> searchClipboardItems(String query) async {
-    // Using LIKE as fallback for FTS match
-    final results = await (_db.select(_db.clipboardSearch)
-          ..where((tbl) => tbl.content.like('%$query%')))
-        .join([
-      innerJoin(_db.clipboardClips,
-          _db.clipboardClips.id.equalsExp(const CustomExpression<int>('clipboard_search.rowid')))
-    ]).get();
+    if (query.trim().isEmpty) return [];
+
+    // Escape quotes for FTS5 and add prefix matching
+    final sanitized = query.replaceAll('"', '""').trim();
+
+    // Use proper FTS5 MATCH with ranking, but restricted to the latest 50 items
+    final results = await _db
+        .customSelect(
+          '''
+          SELECT c.* FROM clipboard_clips c
+          INNER JOIN clipboard_search s ON c.id = s.rowid
+          WHERE clipboard_search MATCH ?
+          AND c.id IN (
+            SELECT id FROM clipboard_clips
+            ORDER BY is_pinned DESC, created_at DESC
+            LIMIT 50
+          )
+          ORDER BY rank
+          ''',
+          variables: [Variable.withString('"$sanitized"*')],
+          readsFrom: {_db.clipboardClips, _db.clipboardSearch},
+        )
+        .get();
 
     return results.map((row) {
-      final clip = row.readTable(_db.clipboardClips);
+      // Safely read boolean value
+      final isPinnedRaw = row.data['is_pinned'];
+      final bool isPinned = isPinnedRaw is int
+          ? isPinnedRaw == 1
+          : isPinnedRaw is bool
+          ? isPinnedRaw
+          : false; // Fallback
+
+      // Safely read DateTime
+      final createdAtRaw = row.data['created_at'];
+      final DateTime createdAt = createdAtRaw is int
+          ? DateTime.fromMillisecondsSinceEpoch(createdAtRaw * 1000)
+          : row.read<DateTime>('created_at');
+
       return ClipboardItem(
-        id: clip.id,
-        content: clip.content,
-        createdAt: clip.createdAt,
-        isPinned: clip.isPinned,
-        category: clip.category,
+        id: row.read<int>('id'),
+        content: row.read<String>('content'),
+        createdAt: createdAt,
+        isPinned: isPinned,
+        category: row.readNullable<String>('category'),
       );
     }).toList();
   }

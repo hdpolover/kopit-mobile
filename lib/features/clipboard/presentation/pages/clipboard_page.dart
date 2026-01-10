@@ -91,34 +91,35 @@ class _ClipboardViewState extends State<ClipboardView> {
                       : null,
                   actions: [
                     IconButton(
-                      icon: Icon(_isSearchExpanded ? Icons.close : Icons.search),
+                      icon: Icon(
+                        _isSearchExpanded ? Icons.close : Icons.search,
+                      ),
                       onPressed: _toggleSearch,
                     ),
                     if (!_isSearchExpanded) const ClipboardSortMenu(),
                     if (!_isSearchExpanded)
                       ClipboardActionsMenu(
-                        onClearAll: () => ClipboardDeleteAllDialog.show(context),
+                        onClearAll: () =>
+                            ClipboardDeleteAllDialog.show(context),
                       ),
                   ],
                 ),
                 if (state is ClipboardLoading)
-                  const SliverFillRemaining(
-                    child: Center(child: AppLoader()),
-                  )
+                  const SliverFillRemaining(child: Center(child: AppLoader()))
                 else if (state is ClipboardLoaded)
                   if (state.items.isEmpty)
-                    const SliverFillRemaining(
-                      child: ClipboardEmptyView(),
-                    )
+                    const SliverFillRemaining(child: ClipboardEmptyView())
                   else
-                    ClipboardList(items: state.items)
+                    ClipboardList(items: state.items, hasMore: state.hasMore)
                 else if (state is ClipboardError)
                   SliverFillRemaining(
                     child: Center(
                       child: AppErrorView(
                         message: state.message,
                         onRetry: () {
-                          context.read<ClipboardBloc>().add(LoadClipboardItems());
+                          context.read<ClipboardBloc>().add(
+                            LoadClipboardItems(),
+                          );
                         },
                       ),
                     ),

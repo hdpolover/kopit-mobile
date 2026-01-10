@@ -25,31 +25,87 @@ class _ClipboardErrorEvent extends ClipboardEvent {
 class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   final ClipboardRepository _repository;
   StreamSubscription? _clipboardSubscription;
+  static const int _initialLimit = 10;
+  static const int _maxLimit = 50;
+  static const int _loadMoreIncrement = 10;
+  int _currentLimit = _initialLimit;
 
   ClipboardBloc(this._repository) : super(ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
+    on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
     on<AddClipboardItem>(_onAddClipboardItem);
     on<DeleteClipboardItem>(_onDeleteClipboardItem);
     on<TogglePinItem>(_onTogglePinItem);
     on<SearchClipboardItems>(_onSearchClipboardItems);
     on<SortClipboardItems>(_onSortClipboardItems);
     on<ClearAllClipboardItems>(_onClearAllClipboardItems);
-    
-    // Internal handlers
-    on<_ClipboardUpdated>((event, emit) => emit(ClipboardLoaded(event.items)));
-    on<_ClipboardErrorEvent>((event, emit) => emit(ClipboardError(event.message)));
-  }
 
-  void _onLoadClipboardItems(LoadClipboardItems event, Emitter<ClipboardState> emit) {
-    emit(ClipboardLoading());
-    _clipboardSubscription?.cancel();
-    _clipboardSubscription = _repository.getClipboardItems().listen(
-      (items) => add(_ClipboardUpdated(items)),
-      onError: (error) => add(_ClipboardErrorEvent(error.toString())),
+    // Internal handlers
+    on<_ClipboardUpdated>(_onClipboardUpdated);
+    on<_ClipboardErrorEvent>(
+      (event, emit) => emit(ClipboardError(event.message)),
     );
   }
 
-  void _onAddClipboardItem(AddClipboardItem event, Emitter<ClipboardState> emit) async {
+  void _onClipboardUpdated(
+    _ClipboardUpdated event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final hasMore =
+        event.items.length >= _currentLimit && _currentLimit < _maxLimit;
+    emit(
+      ClipboardLoaded(
+        event.items,
+        hasMore: hasMore,
+        currentLimit: _currentLimit,
+      ),
+    );
+  }
+
+  void _onLoadClipboardItems(
+    LoadClipboardItems event,
+    Emitter<ClipboardState> emit,
+  ) {
+    emit(ClipboardLoading());
+    _currentLimit = _initialLimit;
+    _clipboardSubscription?.cancel();
+    // Start with 10 items, max 50
+    _clipboardSubscription = _repository
+        .getClipboardItems(limit: _currentLimit)
+        .listen(
+          (items) => add(_ClipboardUpdated(items)),
+          onError: (error) => add(_ClipboardErrorEvent(error.toString())),
+        );
+  }
+
+  void _onLoadMoreClipboardItems(
+    LoadMoreClipboardItems event,
+    Emitter<ClipboardState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is! ClipboardLoaded) return;
+    if (!currentState.hasMore) return;
+
+    // Increase limit by increment, but cap at max
+    _currentLimit = (_currentLimit + _loadMoreIncrement).clamp(
+      _initialLimit,
+      _maxLimit,
+    );
+
+    // Cancel and restart with new limit
+    _clipboardSubscription?.cancel();
+    _clipboardSubscription = _repository
+        .getClipboardItems(limit: _currentLimit)
+        .listen(
+          (items) => add(_ClipboardUpdated(items)),
+          onError: (error) => add(_ClipboardErrorEvent(error.toString())),
+        );
+  }
+
+  void _onAddClipboardItem(
+    AddClipboardItem event,
+    Emitter<ClipboardState> emit,
+  ) async {
     try {
       await _repository.addClipboardItem(event.content);
     } catch (e) {
@@ -57,7 +113,10 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     }
   }
 
-  void _onDeleteClipboardItem(DeleteClipboardItem event, Emitter<ClipboardState> emit) async {
+  void _onDeleteClipboardItem(
+    DeleteClipboardItem event,
+    Emitter<ClipboardState> emit,
+  ) async {
     try {
       await _repository.deleteClipboardItem(event.id);
     } catch (e) {
@@ -65,7 +124,10 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     }
   }
 
-  void _onTogglePinItem(TogglePinItem event, Emitter<ClipboardState> emit) async {
+  void _onTogglePinItem(
+    TogglePinItem event,
+    Emitter<ClipboardState> emit,
+  ) async {
     try {
       await _repository.togglePin(event.id);
     } catch (e) {
@@ -73,29 +135,36 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     }
   }
 
-  void _onSearchClipboardItems(SearchClipboardItems event, Emitter<ClipboardState> emit) async {
+  void _onSearchClipboardItems(
+    SearchClipboardItems event,
+    Emitter<ClipboardState> emit,
+  ) async {
     if (event.query.isEmpty) {
       add(LoadClipboardItems());
       return;
     }
-    
+
     _clipboardSubscription?.cancel();
     emit(ClipboardLoading());
-    
+
     try {
       final results = await _repository.searchClipboardItems(event.query);
-      emit(ClipboardLoaded(results));
+      // Search results are already limited to 50 and don't support pagination
+      emit(ClipboardLoaded(results, hasMore: false));
     } catch (e) {
       emit(ClipboardError(e.toString()));
     }
   }
 
-  void _onSortClipboardItems(SortClipboardItems event, Emitter<ClipboardState> emit) {
+  void _onSortClipboardItems(
+    SortClipboardItems event,
+    Emitter<ClipboardState> emit,
+  ) {
     final currentState = state;
     if (currentState is! ClipboardLoaded) return;
 
     final items = List<ClipboardItem>.from(currentState.items);
-    
+
     switch (event.order) {
       case SortOrder.newest:
         items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -104,14 +173,25 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
         items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
         break;
       case SortOrder.alphabetical:
-        items.sort((a, b) => a.content.toLowerCase().compareTo(b.content.toLowerCase()));
+        items.sort(
+          (a, b) => a.content.toLowerCase().compareTo(b.content.toLowerCase()),
+        );
         break;
     }
 
-    emit(ClipboardLoaded(items));
+    emit(
+      ClipboardLoaded(
+        items,
+        hasMore: currentState.hasMore,
+        currentLimit: currentState.currentLimit,
+      ),
+    );
   }
 
-  void _onClearAllClipboardItems(ClearAllClipboardItems event, Emitter<ClipboardState> emit) async {
+  void _onClearAllClipboardItems(
+    ClearAllClipboardItems event,
+    Emitter<ClipboardState> emit,
+  ) async {
     try {
       await _repository.deleteAllClipboardItems();
     } catch (e) {

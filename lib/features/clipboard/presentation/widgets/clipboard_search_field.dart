@@ -7,10 +7,7 @@ import '../bloc/clipboard_event.dart';
 class ClipboardSearchField extends StatelessWidget {
   final TextEditingController controller;
 
-  const ClipboardSearchField({
-    super.key,
-    required this.controller,
-  });
+  const ClipboardSearchField({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +31,10 @@ class ClipboardSearchField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Search clips...',
             border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 0,
+            ),
             hintStyle: context.textTheme.bodyMedium?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),

@@ -28,7 +28,7 @@ class ClipboardItemWidget extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(
-          color: context.colorScheme.outlineVariant.withOpacity(0.5),
+          color: context.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: InkWell(
@@ -50,7 +50,7 @@ class ClipboardItemWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              
+
               // Metadata & Actions
               Row(
                 children: [
@@ -68,7 +68,7 @@ class ClipboardItemWidget extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  
+
                   // Copy Action
                   IconButton(
                     icon: Icon(
@@ -78,7 +78,10 @@ class ClipboardItemWidget extends StatelessWidget {
                     ),
                     onPressed: onCopy,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     tooltip: 'Copy',
                   ),
 
@@ -87,11 +90,16 @@ class ClipboardItemWidget extends StatelessWidget {
                     icon: Icon(
                       item.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 18,
-                      color: item.isPinned ? context.colorScheme.primary : context.colorScheme.onSurfaceVariant,
+                      color: item.isPinned
+                          ? context.colorScheme.primary
+                          : context.colorScheme.onSurfaceVariant,
                     ),
                     onPressed: onPinToggle,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     tooltip: item.isPinned ? 'Unpin' : 'Pin',
                   ),
                 ],

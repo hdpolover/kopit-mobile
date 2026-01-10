@@ -16,6 +16,7 @@ class ShareIntentHandler {
       if (value.isNotEmpty && value.first.type == SharedMediaType.text) {
         final text = value.first.path; // For text, path contains the content
         if (text.isNotEmpty) {
+          if (!context.mounted) return;
           _addClip(context, text);
         }
       }
@@ -28,6 +29,7 @@ class ShareIntentHandler {
       if (value.isNotEmpty && value.first.type == SharedMediaType.text) {
         final text = value.first.path;
         if (text.isNotEmpty) {
+          if (!context.mounted) return;
           _addClip(context, text);
           // Clear the intent so it doesn't re-trigger on reload
           ReceiveSharingIntent.instance.reset();

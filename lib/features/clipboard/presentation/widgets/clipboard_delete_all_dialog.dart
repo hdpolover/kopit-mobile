@@ -15,7 +15,12 @@ class ClipboardDeleteAllDialog {
           color: context.colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).padding.bottom + 24),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          MediaQuery.of(context).padding.bottom + 24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -53,7 +58,9 @@ class ClipboardDeleteAllDialog {
                   child: AppButton.error(
                     label: 'Delete All',
                     onPressed: () {
-                      context.read<ClipboardBloc>().add(ClearAllClipboardItems());
+                      context.read<ClipboardBloc>().add(
+                        ClearAllClipboardItems(),
+                      );
                       Navigator.pop(bottomSheetContext);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

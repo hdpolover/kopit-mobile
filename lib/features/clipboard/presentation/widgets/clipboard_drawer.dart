@@ -11,9 +11,7 @@ class ClipboardDrawer extends StatelessWidget {
       child: Column(
         children: [
           DrawerHeader(
-            decoration: BoxDecoration(
-              color: context.colorScheme.primary,
-            ),
+            decoration: BoxDecoration(color: context.colorScheme.primary),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
@@ -93,7 +91,9 @@ class ClipboardDrawer extends StatelessWidget {
                 applicationVersion: '1.0.0',
                 applicationIcon: const Icon(Icons.copy),
                 children: [
-                  const Text('A smart clipboard manager for your productivity.'),
+                  const Text(
+                    'A smart clipboard manager for your productivity.',
+                  ),
                 ],
               );
             },
