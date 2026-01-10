@@ -2,14 +2,17 @@ import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/enums/clip_type.dart';
+import '../../../../core/utils/classification_service.dart';
 import '../../domain/entities/clipboard_item.dart';
 import '../../domain/repositories/clipboard_repository.dart';
 
 @LazySingleton(as: ClipboardRepository)
 class ClipboardRepositoryImpl implements ClipboardRepository {
   final AppDatabase _db;
+  final ClassificationService _classificationService;
 
-  ClipboardRepositoryImpl(this._db);
+  ClipboardRepositoryImpl(this._db, this._classificationService);
 
   @override
   Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0}) {
@@ -90,8 +93,8 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   @override
   Future<void> addClipboardItem(
     String content, {
-    String type = 'text',
-    bool isSensitive = false,
+    String? type,
+    bool? isSensitive,
   }) async {
     // Trim whitespace
     final trimmed = content.trim();
@@ -106,14 +109,43 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     final exists = await contentExists(trimmed);
     if (exists) return; // Silently ignore duplicates
 
-    await _db.into(_db.clipboardClips).insert(
+    // Determine type and sensitive status if not provided
+    ClipType finalType = ClipType.text;
+    bool finalIsSensitive = false;
+    List<ExtractedEntityData> entities = [];
+
+    if (type == null || isSensitive == null) {
+      final classification = await _classificationService.classify(trimmed);
+       // Use classification values unless overridden
+      finalType = type != null ? ClipType.fromString(type) : classification.type;
+      finalIsSensitive = isSensitive ?? classification.isSensitive;
+      entities = classification.entities;
+    } else {
+       finalType = ClipType.fromString(type);
+       finalIsSensitive = isSensitive;
+    }
+
+    final id = await _db.into(_db.clipboardClips).insert(
           ClipboardClipsCompanion.insert(
             content: trimmed,
             createdAt: DateTime.now(),
-            type: Value(type),
-            isSensitive: Value(isSensitive),
+            type: Value(finalType.name.toLowerCase()),
+            isSensitive: Value(finalIsSensitive),
           ),
         );
+
+    // Insert Entities
+    for (final entity in entities) {
+        await _db.into(_db.clipboardExtractedEntities).insert(
+            ClipboardExtractedEntitiesCompanion.insert(
+                clipId: id,
+                entityType: entity.type,
+                entityValue: entity.content,
+                startOffset: Value(entity.start),
+                endOffset: Value(entity.end),
+            )
+        );
+    }
   }
 
   @override

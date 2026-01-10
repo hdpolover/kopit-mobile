@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:injectable/injectable.dart';
+import '../../features/chat/presentation/pages/chat_page.dart';
 import '../../features/clipboard/presentation/pages/clipboard_page.dart';
 
 @singleton
@@ -10,6 +11,10 @@ class AppRouter {
       GoRoute(
         path: '/',
         builder: (context, state) => const ClipboardPage(),
+      ),
+      GoRoute(
+        path: '/chat',
+        builder: (context, state) => const ChatPage(),
       ),
     ],
   );

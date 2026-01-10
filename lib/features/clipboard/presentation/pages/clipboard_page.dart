@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/utils/share_intent_handler.dart';
@@ -71,6 +72,12 @@ class _ClipboardViewState extends State<ClipboardView> {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: const ClipboardDrawer(),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          context.push('/chat');
+        },
+         child: const Icon(Icons.auto_awesome),
+      ),
       body: BlocBuilder<ClipboardBloc, ClipboardState>(
         builder: (context, state) {
           return RefreshIndicator(

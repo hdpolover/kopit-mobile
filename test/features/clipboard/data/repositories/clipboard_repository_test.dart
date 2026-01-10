@@ -1,15 +1,30 @@
 import 'package:kopit/core/database/app_database.dart';
 import 'package:kopit/features/clipboard/data/repositories/clipboard_repository_impl.dart';
+import 'package:kopit/core/utils/classification_service.dart';
+import 'package:kopit/core/enums/clip_type.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
 
+import 'clipboard_repository_test.mocks.dart';
+
+@GenerateMocks([ClassificationService])
 void main() {
   late AppDatabase database;
   late ClipboardRepositoryImpl repository;
+  late MockClassificationService mockClassificationService;
 
   setUp(() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
-    repository = ClipboardRepositoryImpl(database);
+    mockClassificationService = MockClassificationService();
+    
+    // Default stub
+    when(mockClassificationService.classify(any)).thenAnswer(
+      (_) async => const ClassificationResult(type: ClipType.text)
+    );
+
+    repository = ClipboardRepositoryImpl(database, mockClassificationService);
   });
 
   tearDown(() async {
@@ -63,7 +78,8 @@ void main() {
     // But since we used LIKE as a fallback in the repo implementation, it should work fine.
     
     final results = await repository.searchClipboardItems('Apple');
-    expect(results.length, 2); // Apple and Pineapple
+    expect(results.length, 1); // Apple only (Prefix search)
+    expect(results.first.content, 'Apple');
     
     final results2 = await repository.searchClipboardItems('Banana');
     expect(results2.length, 1);

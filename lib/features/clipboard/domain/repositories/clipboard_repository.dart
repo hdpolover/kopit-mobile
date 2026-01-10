@@ -5,8 +5,8 @@ abstract class ClipboardRepository {
   Future<int> getTotalCount();
   Future<void> addClipboardItem(
     String content, {
-    String type = 'text',
-    bool isSensitive = false,
+    String? type,
+    bool? isSensitive,
   });
   Future<void> deleteClipboardItem(int id);
   Future<void> togglePin(int id);
