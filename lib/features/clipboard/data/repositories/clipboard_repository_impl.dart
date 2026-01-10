@@ -69,13 +69,13 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
   @override
   Future<void> cleanupOldClips({int keepCount = 1000}) async {
+    // Keep all pinned items, and keep the most recent N unpinned items.
+    // Delete only unpinned items that are NOT in the top N recent unpinned items.
     await _db.customStatement('''
       DELETE FROM clipboard_clips 
-      WHERE id NOT IN (
+      WHERE is_pinned = 0 
+      AND id NOT IN (
         SELECT id FROM clipboard_clips 
-        WHERE is_pinned = 1
-        UNION ALL
-        SELECT id FROM clipboard_clips
         WHERE is_pinned = 0
         ORDER BY created_at DESC
         LIMIT ?

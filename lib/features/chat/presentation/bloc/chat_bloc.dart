@@ -23,7 +23,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await emit.forEach(
         _chatRepository.getChatHistory(),
-        onData: (messages) => ChatLoaded(messages: messages),
+        onData: (messages) {
+          final isTyping = state is ChatLoaded ? (state as ChatLoaded).isTyping : false;
+          return ChatLoaded(messages: messages, isTyping: isTyping);
+        },
         onError: (e, s) => ChatError(e.toString()),
       );
     } catch (e) {
