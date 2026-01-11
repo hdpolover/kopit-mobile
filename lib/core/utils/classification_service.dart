@@ -56,11 +56,12 @@ class ClassificationService {
   static final RegExp _cryptoBtcRegex = RegExp(r'^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$');
   static final RegExp _cryptoEthRegex = RegExp(r'^0x[a-fA-F0-9]{40}$');
   
-  // Code Heuristics
-  static const List<String> _codeKeywords = [
+  // Pre-compiled regex for code keywords to avoid recompilation in loop
+  static final List<RegExp> _codeKeywordRegexes = [
     'function', 'class', 'import', 'void', 'const', 'var', 'let', 'final', 
     'public', 'private', 'protected', 'return', 'if', 'else', 'for', 'while'
-  ];
+  ].map((k) => RegExp(r'\b' + k + r'\b')).toList();
+
   static const List<String> _codeSymbols = ['{', '}', ';', '=>', '==', '!='];
 
   Future<void> dispose() async {
@@ -172,8 +173,8 @@ class ClassificationService {
     
     int score = 0;
     
-    for (final keyword in _codeKeywords) {
-      if (content.contains(RegExp(r'\b' + keyword + r'\b'))) score++;
+    for (final regex in _codeKeywordRegexes) {
+      if (regex.hasMatch(content)) score++;
     }
     
     for (final symbol in _codeSymbols) {

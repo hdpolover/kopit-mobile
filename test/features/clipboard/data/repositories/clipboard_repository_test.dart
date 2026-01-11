@@ -128,6 +128,9 @@ void main() {
     // Act
     await repository.addClipboardItem(longContent);
 
+    // Allow async summary update to complete
+    await Future.delayed(const Duration(milliseconds: 50));
+
     // Assert
     verify(mockGeminiService.generateSummary(any)).called(1);
     

@@ -37,41 +37,42 @@ class _ClipboardSearchFieldState extends State<ClipboardSearchField> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: 48, // Material 3 Standard Height
       child: TextField(
         controller: widget.controller,
-        autofocus: true,
-        style: context.textTheme.bodyMedium?.copyWith(
+        autofocus: false,
+        style: context.textTheme.bodyLarge?.copyWith( // Larger text
           color: context.colorScheme.onSurface,
         ),
         textAlignVertical: TextAlignVertical.center,
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'Search clips...',
-          hintStyle: context.textTheme.bodyMedium?.copyWith(
+          hintText: 'Search your clips',
+          hintStyle: context.textTheme.bodyLarge?.copyWith(
             color: context.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
           ),
           filled: true,
-          fillColor: context.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          // Use Surface Container High for better contrast/elevation feel without shadow
+          fillColor: context.colorScheme.surfaceContainerHighest, 
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24), // Stadium shape
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide(
-              color: context.colorScheme.primary.withValues(alpha: 0.5),
-              width: 1.5,
+              color: context.colorScheme.primary,
+              width: 1.0,
             ),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20), // More padding
           prefixIcon: Icon(
             Icons.search_rounded,
-            size: 20,
+            size: 24, // Standard icon size
             color: context.colorScheme.onSurfaceVariant,
           ),
           suffixIcon: ValueListenableBuilder<bool>(
@@ -79,9 +80,9 @@ class _ClipboardSearchFieldState extends State<ClipboardSearchField> {
             builder: (context, show, child) {
               if (!show) return const SizedBox.shrink();
               return IconButton(
-                icon: const Icon(Icons.cancel, size: 18),
+                icon: const Icon(Icons.close, size: 20), // 'close' is more standard than 'cancel'
                 color: context.colorScheme.onSurfaceVariant,
-                splashRadius: 20,
+                splashRadius: 24,
                 onPressed: () {
                   widget.controller.clear();
                   context.read<ClipboardBloc>().add(const SearchClipboardItems(''));

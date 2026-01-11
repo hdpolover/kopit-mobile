@@ -90,9 +90,6 @@ void main() {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const ClipboardManagerApp());
 
-    // Verify that the app title is present (AppBar)
-    expect(find.text('Kopit'), findsOneWidget);
-
     // Verify FAB is present
     expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
   });

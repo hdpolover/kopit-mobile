@@ -45,13 +45,13 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2), // Tighter vertical margin
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: context.colorScheme.outlineVariant.withOpacity(0.5),
+          color: context.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: InkWell(
@@ -62,11 +62,11 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
         } : widget.onTap,
         onLongPress: widget.onLongPress,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10), // Tighter padding
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Type Badge & Content
+              // 1. Content Area
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -74,81 +74,28 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            if (widget.item.type != 'text') ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: context.colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  widget.item.type.toUpperCase(),
-                                  style: context.textTheme.labelSmall?.copyWith(
-                                    color: context.colorScheme.onSecondaryContainer,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            if (widget.item.isSensitive) ...[
-                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: Colors.red.withOpacity(0.3), width: 0.5),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.lock_outline, size: 8, color: Colors.red),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      'SENSITIVE',
-                                      style: context.textTheme.labelSmall?.copyWith(
-                                        color: Colors.red,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ]
-                          ],
-                        ),
-                        const SizedBox(height: 6),
                         _buildContent(),
                         if (!_isObscured && widget.item.summary != null && widget.item.summary!.isNotEmpty) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: context.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: context.colorScheme.outlineVariant.withValues(alpha: 0.3)),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.auto_awesome, size: 14, color: context.colorScheme.primary),
-                                const SizedBox(width: 8),
+                                Icon(Icons.auto_awesome, size: 12, color: context.colorScheme.primary),
+                                const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     widget.item.summary!,
                                     style: context.textTheme.bodySmall?.copyWith(
                                       color: context.colorScheme.onSurfaceVariant,
                                       fontStyle: FontStyle.italic,
+                                      fontSize: 11,
+                                      height: 1.2
                                     ),
                                   ),
                                 ),
@@ -172,76 +119,73 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
                          });
                       },
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
 
-              // Divider
-              Divider(height: 1, color: context.colorScheme.outlineVariant.withOpacity(0.3)),
-              const SizedBox(height: 8),
-
-              // Metadata & Actions
+              // 2. Dense Footer (Metadata & Actions)
               Row(
                 children: [
+                  if (widget.item.type != 'text') ...[
+                    _buildBadge(
+                      context, 
+                      widget.item.type.toUpperCase(), 
+                      context.colorScheme.secondaryContainer, 
+                      context.colorScheme.onSecondaryContainer
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (widget.item.isSensitive) ...[
+                     _buildBadge(
+                      context, 
+                      'SENSITIVE', 
+                      Colors.red.withOpacity(0.1), 
+                      Colors.red,
+                      icon: Icons.lock_outline,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  // Timestamp
                   Icon(
                     Icons.access_time,
-                    size: 12,
-                    color: context.colorScheme.onSurfaceVariant,
+                    size: 10,
+                    color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   Text(
                     timeago.format(widget.item.createdAt.toLocal()),
                     style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      fontSize: 11,
+                      color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
+                      fontSize: 10,
                     ),
                   ),
+                  
                   const Spacer(),
 
-                  // Smart Actions (Hidden if obscured)
+                  // Compact Actions
                   if (!_isObscured && _hasSmartAction(widget.item.type)) ...[
-                    IconButton(
-                      icon: Icon(
-                        _getSmartActionIcon(widget.item.type),
-                        size: 18,
-                        color: context.colorScheme.primary,
-                      ),
-                      onPressed: () => _performSmartAction(context),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      tooltip: _getSmartActionLabel(widget.item.type),
+                    _buildCompactAction(
+                      context, 
+                       _getSmartActionIcon(widget.item.type),
+                       () => _performSmartAction(context),
+                       color: context.colorScheme.primary
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                   ],
 
-                  // Copy Action
-                  IconButton(
-                    icon: Icon(
-                      Icons.copy_all_outlined,
-                      size: 18,
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                    onPressed: widget.onCopy,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                    tooltip: 'Copy',
+                  _buildCompactAction(
+                    context, 
+                    Icons.copy_all_outlined, 
+                    widget.onCopy
                   ),
-
-                  // Pin Action
-                  IconButton(
-                    icon: Icon(
-                      widget.item.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-                      size: 18,
-                      color: widget.item.isPinned
-                          ? context.colorScheme.primary
-                          : context.colorScheme.onSurfaceVariant,
-                    ),
-                    onPressed: widget.onPinToggle,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                    tooltip: widget.item.isPinned ? 'Unpin' : 'Pin',
+                  const SizedBox(width: 2),
+                  _buildCompactAction(
+                    context, 
+                    widget.item.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                    widget.onPinToggle,
+                    color: widget.item.isPinned ? context.colorScheme.primary : null
                   ),
                 ],
               ),
@@ -252,13 +196,54 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
     );
   }
 
+  Widget _buildBadge(BuildContext context, String label, Color bg, Color fg, {IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if(icon != null) ...[
+             Icon(icon, size: 8, color: fg),
+             const SizedBox(width: 2),
+          ],
+          Text(
+            label,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontSize: 8,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactAction(BuildContext context, IconData icon, VoidCallback onTap, {Color? color}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(
+          icon,
+          size: 18,
+          color: color ?? context.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
   Widget _buildContent() {
     if (_isObscured) {
       return Text(
         '•••• •••• •••• ••••', // 4 groups of dots
         style: context.textTheme.bodyMedium?.copyWith(
           height: 1.4,
-          color: context.colorScheme.onSurface.withOpacity(0.5),
+          color: context.colorScheme.onSurface.withValues(alpha: 0.5),
           letterSpacing: 2,
           fontWeight: FontWeight.w900,
         ),
@@ -279,8 +264,11 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
     );
   }
 
+
+  static const _smartActionTypes = {'url', 'email', 'phone', 'address'};
+
   bool _hasSmartAction(String type) {
-    return ['url', 'email', 'phone', 'address'].contains(type);
+    return _smartActionTypes.contains(type);
   }
 
   IconData _getSmartActionIcon(String type) {

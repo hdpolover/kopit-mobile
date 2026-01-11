@@ -97,6 +97,14 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
   @override
   Future<void> performMaintenance() async {
+    // Throttling: Only run maintenance once every 24 hours
+    final int lastRun = _prefs.getInt('last_maintenance_run') ?? 0;
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    // 24 hours = 86400000 ms
+    if (now - lastRun < 86400000) {
+      return;
+    }
+
     // 1. Time-based cleanup (from settings)
     final int autoDeleteDays = _prefs.getInt('settings_auto_delete_days') ?? 30; // Default to 30 days
     if (autoDeleteDays > 0) {
@@ -107,8 +115,8 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     // 2. Count-based cleanup (safety net)
     await cleanupOldClips(keepCount: 1000); // Keep last 1000 + all pinned
     
-    // 3. Run VACUUM to reclaim space
-    await _db.customStatement('VACUUM');
+    // 3. Update last run time
+    await _prefs.setInt('last_maintenance_run', now);
   }
 
   @override
@@ -149,18 +157,7 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     // Auto-Summarize for long text
     String? finalSummary;
     final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
-
-    if (trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive && isAiEnabled) {
-       // Fire and forget? No, we need it for insert. 
-       // But we don't want to block the UI too long. 
-       // Option A: Block (simplest). Option B: Update later.
-       // Let's block for now as 2.5 flash is fast.
-       try {
-         finalSummary = await _geminiService.generateSummary(trimmed);
-       } catch (e) {
-         // ignore
-       }
-    }
+    final bool shouldSummarize = trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive && isAiEnabled;
 
     final id = await _db.into(_db.clipboardClips).insert(
           ClipboardClipsCompanion.insert(
@@ -168,7 +165,8 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
             createdAt: DateTime.now(),
             type: Value(finalType.name.toLowerCase()),
             isSensitive: Value(finalIsSensitive),
-            summary: Value(finalSummary),
+            // Insert initially without summary to be fast
+            summary: const Value(null),
           ),
         );
 
@@ -183,6 +181,20 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
                 endOffset: Value(entity.end),
             )
         );
+    }
+
+    // Generate summary asynchronously and update later
+    if (shouldSummarize) {
+      // Fire and forget, but handle error locally to not crash
+      _geminiService.generateSummary(trimmed).then((summary) async {
+         if (summary != null && summary.isNotEmpty) {
+           await (_db.update(_db.clipboardClips)..where((t) => t.id.equals(id))).write(
+             ClipboardClipsCompanion(summary: Value(summary)),
+           );
+         }
+      }).catchError((e) {
+        // Ignore summary errors
+      });
     }
   }
 
@@ -213,19 +225,15 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     // Escape quotes for FTS5 and add prefix matching
     final sanitized = query.replaceAll('"', '""').trim();
 
-    // Use proper FTS5 MATCH with ranking, but restricted to the latest 50 items
+    // Use proper FTS5 MATCH with ranking, limit to 50 results
     final results = await _db
         .customSelect(
           '''
           SELECT c.* FROM clipboard_clips c
           INNER JOIN clipboard_search s ON c.id = s.rowid
           WHERE clipboard_search MATCH ?
-          AND c.id IN (
-            SELECT id FROM clipboard_clips
-            ORDER BY is_pinned DESC, created_at DESC
-            LIMIT 50
-          )
           ORDER BY rank
+          LIMIT 50
           ''',
           variables: [Variable.withString('"$sanitized"*')],
           readsFrom: {_db.clipboardClips, _db.clipboardSearch},

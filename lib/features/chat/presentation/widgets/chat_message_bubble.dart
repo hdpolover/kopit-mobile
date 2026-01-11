@@ -14,7 +14,8 @@ class ChatMessageBubble extends StatelessWidget {
   const ChatMessageBubble({super.key, required this.message});
 
   List<int> _extractReferencedIds(String content) {
-    final regex = RegExp(r'copy://(\d+)');
+    // Regex matches [[clip:123]]
+    final regex = RegExp(r'\[\[clip:(\d+)\]\]');
     final matches = regex.allMatches(content);
     return matches.map((m) => int.parse(m.group(1)!)).toSet().toList();
   }
@@ -31,6 +32,11 @@ class ChatMessageBubble extends StatelessWidget {
     final textColor = isUser ? colorScheme.onPrimary : (theme.brightness == Brightness.light ? Colors.black87 : Colors.white);
     
     final referencedIds = isUser ? <int>[] : _extractReferencedIds(message.content);
+    
+    // Clean content for display (remove the tags)
+    final displayContent = isUser 
+        ? message.content 
+        : message.content.replaceAll(RegExp(r'\[\[clip:\d+\]\]'), '').trim();
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -52,7 +58,7 @@ class ChatMessageBubble extends StatelessWidget {
           children: [
             SelectionArea(
               child: MarkdownBody(
-                data: message.content,
+                data: displayContent,
                 selectable: false,
                 styleSheet: MarkdownStyleSheet(
                   a: TextStyle(color: isUser ? Colors.white : Colors.blueAccent, decoration: TextDecoration.underline),
@@ -73,18 +79,6 @@ class ChatMessageBubble extends StatelessWidget {
                    border: Border.all(color: Colors.grey.withOpacity(0.3)),
                 ),
               ),
-              onTapLink: (text, href, title) {
-                if (href != null && href.startsWith('copy://')) {
-                  final idString = href.replaceFirst('copy://', '');
-                  final id = int.tryParse(idString);
-                  if (id != null) {
-                    context.read<ChatBloc>().add(CopyClipFromChat(id));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Item copied to clipboard!')),
-                    );
-                  }
-                }
-              },
             ),
             ),
             if (referencedIds.isNotEmpty) ...[
@@ -120,28 +114,6 @@ class ChatMessageBubble extends StatelessWidget {
                  ),
                ),
             ],
-            if (!isUser && referencedIds.isEmpty) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: message.content));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Message copied to clipboard')),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Icon(
-                      Icons.copy_rounded,
-                      size: 16,
-                      color: textColor.withOpacity(0.6),
-                    ),
-                  ),
-                ),
-              ),
-            ]
           ],
         ),
       ),

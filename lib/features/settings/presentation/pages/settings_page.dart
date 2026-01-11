@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
+import '../../../clipboard/presentation/bloc/clipboard_bloc.dart';
+import '../../../clipboard/presentation/widgets/clipboard_delete_all_dialog.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
@@ -80,11 +82,43 @@ class SettingsView extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),
+              const Divider(),
+              _buildSectionHeader(context, 'Data Management'),
+              ListTile(
+                leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
+                title: Text(
+                  'Delete All Clips', 
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                subtitle: const Text('Permanently remove all clipboard history'),
+                onTap: () {
+                   // Ensure we have a context with ClipboardBloc. 
+                   // Since SettingsPage usually pushed, it might NOT have access to ClipboardBloc 
+                   // if it was provided lower down. BUT App.dart provides SettingsBloc globally.
+                   // ClipboardBloc is typically provided at the ClipboardPage level.
+                   // We need to verify where ClipboardBloc is provided.
+                   // If it's not available here, we might need to rely on DI or pass a callback.
+                   
+                   // Assuming we might not have ClipboardBloc here, let's use GetIt to grab it temporarily or 
+                   // fix the provider structure. 
+                   // Actually, in `app.dart`, separate providers are used. 
+                   // So `context.read<ClipboardBloc>()` might fail if SettingsPage is not child of ClipboardPage.
+                   
+                   // Best practice: The Dialog uses `context.read<ClipboardBloc>()`.
+                   // We should simply fix the Dialog or ensure Bloc is available.
+                   // For now, let's look at `app.dart` again.
+                   _showDeleteDialog(context);
+                },
+              ),
             ],
           );
         },
       ),
     );
+  }
+  
+  void _showDeleteDialog(BuildContext context) {
+     ClipboardDeleteAllDialog.show(context);
   }
 
   Widget _buildSectionHeader(BuildContext context, String title) {

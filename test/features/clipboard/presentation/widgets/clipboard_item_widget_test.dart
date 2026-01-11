@@ -92,12 +92,12 @@ void main() {
     await tester.longPress(find.byType(InkWell).first);
     expect(longPressed, true);
 
-    // Find the pin button (it's an IconButton with a pin icon)
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.push_pin_outlined));
+    // Find the pin button (Updated to find by Icon since we moved from IconButton to InkWell)
+    await tester.tap(find.byIcon(Icons.push_pin_outlined));
     expect(pinToggled, true);
     
     // Find the copy button
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.copy_all_outlined));
+    await tester.tap(find.byIcon(Icons.copy_all_outlined));
     expect(copyToggled, true);
   });
 }

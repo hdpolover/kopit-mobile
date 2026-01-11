@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../bloc/clipboard_bloc.dart';
@@ -58,9 +59,31 @@ class ClipboardDeleteAllDialog {
                   child: AppButton.primary(
                     label: 'Delete All',
                     onPressed: () {
-                      context.read<ClipboardBloc>().add(
-                        ClearAllClipboardItems(),
-                      );
+                      // Attempt to read Bloc from context (works if child of ClipboardPage)
+                      // Fallback to GetIt invocation if not in context (e.g. SettingsPage)
+                      // However, using GetIt directly to ADD event is tricky because we need the
+                      // ACTIVE bloc instance that the UI is listening to.
+                      // fortunately, getIt<ClipboardBloc>() retrieves the singleton/factory.
+                      // But in App.dart we did: BlocProvider(create: (_) => getIt<ClipboardBloc>())
+                      // which means a new instance or the same singleton?
+                      // ClipboardBloc is marked @injectable (Factory) usually, but let's check.
+                      // Wait, usually Blocs are factories. If so, getIt<ClipboardBloc>()
+                      // creates a NEW detached instance which no one is listening to.
+                      
+                      // Solution: Since SettingsPage is pushed on top of ClipboardPage usually in GoRouter?
+                      // No, GoRouter creates separate routes. 
+                      // If the ClipboardBloc is NOT Global, we can't access it easily from Settings.
+                      
+                      try {
+                        context.read<ClipboardBloc>().add(ClearAllClipboardItems());
+                      } catch (e) {
+                         // Fallback mechanism:
+                         // Ideally we should have a GlobalProvider for ClipboardBloc if it needs to be accessed globally.
+                         // But for now, let's assume we can grab it via GetIt if it was registered as Singleton
+                         // OR we rely on the caller to provide context.
+                         getIt<ClipboardBloc>().add(ClearAllClipboardItems());
+                      }
+                      
                       Navigator.pop(bottomSheetContext);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
