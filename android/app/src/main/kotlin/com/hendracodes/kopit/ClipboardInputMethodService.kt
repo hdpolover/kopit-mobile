@@ -2,27 +2,60 @@ package com.hendracodes.kopit
 
 import android.inputmethodservice.InputMethodService
 import android.view.View
-import android.view.inputmethod.EditorInfo
+import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.FlutterInjector
+import android.util.Log
 
 class ClipboardInputMethodService : InputMethodService() {
     private var flutterEngine: FlutterEngine? = null
     private var flutterView: FlutterView? = null
     private val ENGINE_ID = "clipboard_keyboard_engine"
+    private val CHANNEL = "com.hendracodes.kopit/keyboard"
 
     override fun onCreate() {
         super.onCreate()
+        
+        // preload
+        val loader = FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(applicationContext)
+        loader.ensureInitializationComplete(applicationContext, null)
+
         // Initialize Flutter Engine if not already cached
         if (FlutterEngineCache.getInstance().get(ENGINE_ID) == null) {
             flutterEngine = FlutterEngine(this)
-            flutterEngine?.dartExecutor?.executeDartEntrypoint(
-                DartExecutor.DartEntrypoint.createDefault()
+            
+            // Define the entry point function name
+            val dartEntrypoint = DartExecutor.DartEntrypoint(
+                loader.findAppBundlePath(),
+                "keyboardMain" 
             )
+            
+            flutterEngine?.dartExecutor?.executeDartEntrypoint(dartEntrypoint)
+            
+            // Setup Method Channel
+            flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
+                 MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
+                     if (call.method == "commitText") {
+                         val text = call.argument<String>("text")
+                         val inputConnection = currentInputConnection
+                         if (inputConnection != null && text != null) {
+                             inputConnection.commitText(text, 1)
+                             result.success(true)
+                         } else {
+                             result.error("NO_INPUT", "Input connection or text is null", null)
+                         }
+                     } else {
+                         result.notImplemented()
+                     }
+                 }
+            }
+
             FlutterEngineCache.getInstance().put(ENGINE_ID, flutterEngine)
         } else {
             flutterEngine = FlutterEngineCache.getInstance().get(ENGINE_ID)
@@ -30,13 +63,6 @@ class ClipboardInputMethodService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val linearLayout = LinearLayout(this)
-        linearLayout.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.MATCH_PARENT
-        )
-        linearLayout.orientation = LinearLayout.VERTICAL
-
         // Create Flutter View
         flutterView = FlutterView(this)
         
@@ -45,12 +71,13 @@ class ClipboardInputMethodService : InputMethodService() {
             flutterView?.attachToFlutterEngine(engine)
         }
 
-        linearLayout.addView(flutterView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            600 // Fixed height for now, can be dynamic
-        ))
+        // We need to set layout params to ensure it takes space
+        flutterView?.layoutParams = FrameLayout.LayoutParams(
+             ViewGroup.LayoutParams.MATCH_PARENT, 
+             800 // Hardcoded height for now.
+        )
 
-        return linearLayout
+        return flutterView!!
     }
 
     override fun onDestroy() {
