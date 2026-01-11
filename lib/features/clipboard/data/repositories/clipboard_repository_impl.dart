@@ -129,7 +129,7 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
     // Auto-Summarize for long text
     String? finalSummary;
-    if (trimmed.length > 500 && finalType == ClipType.text) {
+    if (trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive) {
        // Fire and forget? No, we need it for insert. 
        // But we don't want to block the UI too long. 
        // Option A: Block (simplest). Option B: Update later.
