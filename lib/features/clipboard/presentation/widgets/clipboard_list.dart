@@ -11,31 +11,34 @@ import 'clipboard_item_widget.dart';
 class ClipboardList extends StatelessWidget {
   final List<ClipboardItem> items;
   final bool hasMore;
+  final bool isLoadingMore;
 
-  const ClipboardList({super.key, required this.items, this.hasMore = false});
+  const ClipboardList({
+    super.key,
+    required this.items,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (context, index) {
-          // Show load more button at the end if there are more items
+          // Show loader at the end to trigger loading more
           if (index == items.length) {
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
+            if (!isLoadingMore) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                 context.read<ClipboardBloc>().add(LoadMoreClipboardItems());
+              });
+            }
+            return const Padding(
+              padding: EdgeInsets.all(16.0),
               child: Center(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    context.read<ClipboardBloc>().add(LoadMoreClipboardItems());
-                  },
-                  icon: const Icon(Icons.expand_more),
-                  label: const Text('Load More'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                  ),
+                child: SizedBox(
+                  width: 24, 
+                  height: 24, 
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
                 ),
               ),
             );

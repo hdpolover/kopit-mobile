@@ -59,10 +59,10 @@ class HelpPage extends StatelessWidget {
 
 ## 🤖 Kopit Assistant
 
-Kopit Assistant automatically summarizes long text clips to help you understand them at a glance.
+Kopit Assistant t clips to help you understand them at a glance.
 
 *   **Smart Summaries:** Summaries appear only for long paragraphs or articles.
-*   **Privacy First:** Sensitive content (like passwords, private keys, or credit card numbers) is **NEVER** processed by the Assistant.
+automatically summarizes long tex*   **Privacy First:** Sensitive content (like passwords, private keys, or credit card numbers) is **NEVER** processed by the Assistant.
 
 ---
 

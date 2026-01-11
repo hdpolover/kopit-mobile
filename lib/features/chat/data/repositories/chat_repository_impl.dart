@@ -109,15 +109,42 @@ class ChatRepositoryImpl implements ChatRepository {
       // Ignore context errors
     }
 
-    // 3. Call AI via GeminiService
+    // 3. Prepare Conversation History
+    String conversationHistory = '';
+    try {
+      final history = await (_db.select(_db.chatMessages)
+            ..where((t) => t.sessionId.equals(_currentSessionId!))
+            ..orderBy([
+              (t) => OrderingTerm(expression: t.timestamp, mode: OrderingMode.desc),
+            ])
+            ..limit(10)) // Last 10 messages for context
+          .get();
+      
+      // Reverse to chronological order (Oldest -> Newest)
+      final sortedHistory = history.reversed.toList();
+      
+      if (sortedHistory.isNotEmpty) {
+        conversationHistory = sortedHistory.map((m) {
+          final role = m.role == 'user' ? 'User' : 'Assistant';
+          return '$role: ${m.content}';
+        }).join('\n\n');
+      }
+    } catch (_) {}
+
+    // 4. Call AI via GeminiService
     String aiResponseText = '';
     
       try {
         final prompt = '''
 You are Kopit Assistant, a helpful AI for the Kopit Clipboard Manager.
-The user is asking: "$message"
 
-Relevant Clipboard History (ID | Type | Content):
+RECENT CONVERSATION HISTORY:
+$conversationHistory
+
+CURRENT USER QUERY:
+"$message"
+
+RELEVANT CLIPBOARD ITEMS (ID | Type | Content):
 $contextData
 
 ${AiConstants.systemInstruction}
@@ -165,7 +192,7 @@ ${AiConstants.systemInstruction}
               sessionId: _currentSessionId!,
               role: 'ai',
               content:
-                  'Hello! I\'m your Kopit Assistant. 👋\n\nI can help you:\n• Find specific clips ("Find my email")\n• Summarize long text ("Summarize the last copy")\n• Extract information\n\nHow can I help you today?',
+                  'Hi there! I\'m **Kopit AI**, your personal clipboard assistant. 🤖\n\nI have access to your clipboard history and can help you:\n\n🔍 **Search & Find**\n"Find the email address I copied yesterday"\n"Show me that flight confirmation code"\n\n📝 **Summarize & Analyze**\n"Summarize the last article I copied"\n"What are the key points from that long text?"\n\n💡 **Extract Info**\n"Get all phone numbers from the last 10 clips"\n\nJust ask, and I\'ll find it for you!',
               timestamp: Value(DateTime.now()),
             ),
           );

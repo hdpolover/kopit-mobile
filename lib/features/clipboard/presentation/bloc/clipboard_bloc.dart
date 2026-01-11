@@ -39,9 +39,9 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   final usecase.PerformMaintenance _performMaintenance;
   
   StreamSubscription? _clipboardSubscription;
-  static const int _initialLimit = 10;
-  static const int _maxLimit = 50;
-  static const int _loadMoreIncrement = 10;
+  static const int _initialLimit = 20;
+  static const int _maxLimit = 1000;
+  static const int _loadMoreIncrement = 20;
   int _currentLimit = _initialLimit;
 
   ClipboardBloc(
@@ -80,6 +80,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
         event.items,
         hasMore: hasMore,
         currentLimit: _currentLimit,
+        isLoadingMore: false,
       ),
     );
   }
@@ -108,7 +109,9 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   ) async {
     final currentState = state;
     if (currentState is! ClipboardLoaded) return;
-    if (!currentState.hasMore) return;
+    if (!currentState.hasMore || currentState.isLoadingMore) return;
+
+    emit(currentState.copyWith(isLoadingMore: true));
 
     // Increase limit by increment, but cap at max
     _currentLimit = (_currentLimit + _loadMoreIncrement).clamp(
@@ -205,6 +208,8 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
         items,
         hasMore: currentState.hasMore,
         currentLimit: currentState.currentLimit,
+        isSearchResult: currentState.isSearchResult,
+        isLoadingMore: currentState.isLoadingMore,
       ),
     );
   }

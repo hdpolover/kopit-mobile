@@ -71,18 +71,23 @@ class _ClipboardViewState extends State<ClipboardView> {
       ),
       body: BlocBuilder<ClipboardBloc, ClipboardState>(
         builder: (context, state) {
+          final double topPadding = MediaQuery.of(context).padding.top;
+          const double toolbarHeight = 64;
+
           return RefreshIndicator(
             onRefresh: () async {
               context.read<ClipboardBloc>().add(LoadClipboardItems());
             },
+            edgeOffset: topPadding + toolbarHeight,
             child: CustomScrollView(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverAppBar(
-                  floating: true,
-                  snap: true,
-                  toolbarHeight: 64, // Increase height for M3 style comfort
+                  pinned: true,
+                  floating: false,
+                  snap: false,
+                  toolbarHeight: toolbarHeight, // Increase height for M3 style comfort
                   title: Row(
                     children: [
                       Expanded(
@@ -108,7 +113,11 @@ class _ClipboardViewState extends State<ClipboardView> {
                   if (state.items.isEmpty)
                     SliverFillRemaining(child: ClipboardEmptyView(isSearchResult: state.isSearchResult))
                   else
-                    ClipboardList(items: state.items, hasMore: state.hasMore)
+                    ClipboardList(
+                      items: state.items,
+                      hasMore: state.hasMore,
+                      isLoadingMore: state.isLoadingMore,
+                    )
                 else if (state is ClipboardError)
                   SliverFillRemaining(
                     child: Center(
