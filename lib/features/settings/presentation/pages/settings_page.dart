@@ -65,7 +65,7 @@ class SettingsView extends StatelessWidget {
               SwitchListTile(
                 title: const Text('Enable AI Features'),
                 subtitle: const Text(
-                  'Allow Kopit to analyze and summarize your clips using Gemini AI',
+                  'Allow Kopit to analyze and summarize your clips using Smart AI',
                 ),
                 value: state.isAiEnabled,
                 onChanged: (value) {

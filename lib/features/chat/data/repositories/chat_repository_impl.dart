@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/services/gemini_service.dart';
+import '../../../../core/constants/ai_constants.dart';
 import '../../domain/entities/chat_message.dart' as domain;
 import '../../domain/repositories/chat_repository.dart';
 import '../../../clipboard/domain/repositories/clipboard_repository.dart';
@@ -76,16 +77,7 @@ The user is asking: "$message"
 Relevant Clipboard History (ID | Type | Content):
 $contextData
 
-Instructions:
-1. Answer legally and helpfully.
-2. If you find relevant items in the history, list them clearly.
-3. CRITICAL: When listing a specific item, ALWAYS provide a "Copy" link using this format: `[Copy](copy://<ID>)`.
-   Example: 
-   * "My Secret Password" [Copy](copy://42)
-   * "081234567890" [Copy](copy://105)
-4. Do not use citation language like "Cited from...". Just present the facts.
-5. If you are summarizing, just write the summary.
-6. Keep it conversational.
+${AiConstants.systemInstruction}
 ''';
 
         aiResponseText = await _geminiService.generateContent(prompt);
