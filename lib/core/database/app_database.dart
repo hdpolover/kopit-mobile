@@ -17,7 +17,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -59,6 +59,39 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(chatMessages);
           await customStatement(
               'CREATE INDEX IF NOT EXISTS idx_chat_timestamp ON chat_messages(timestamp DESC);');
+        }
+
+        if (from < 6) {
+          // Chat Sessions added in v6
+          await m.createTable(chatSessions);
+
+          // Create a default session to migrate existing messages to
+          final defaultSessionId = await into(chatSessions).insert(
+              ChatSessionsCompanion.insert(
+                title: const Value("Previous Chat"),
+                createdAt: Value(DateTime.now()),
+              ));
+
+          // Migrate chat_messages: Rename -> Create new -> Copy -> Drop old
+          await customStatement('ALTER TABLE chat_messages RENAME TO chat_messages_old');
+          
+          // Create the new table with the session_id column
+          await m.createTable(chatMessages);
+
+          // Copy old messages to the new table with the default session ID
+          // Note: We format the timestamp manually or let SQLite handle it if format matches
+          await customStatement('''
+            INSERT INTO chat_messages (role, content, timestamp, session_id)
+            SELECT role, content, timestamp, $defaultSessionId FROM chat_messages_old
+          ''');
+
+          await customStatement('DROP TABLE chat_messages_old');
+
+          // Re-create indices
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_chat_timestamp ON chat_messages(timestamp DESC);');
+          await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_messages(session_id);');
         }
       },
       beforeOpen: (details) async {

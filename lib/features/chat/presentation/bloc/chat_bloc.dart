@@ -37,6 +37,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) async {
     emit(ChatLoading());
+    // Start a new session every time the user enters the chat
+    await _chatRepository.startNewSession();
+    // Then ensure welcome message exists for this new session
+    await _chatRepository.ensureWelcomeMessage();
+    
     try {
       await emit.forEach(
         _chatRepository.getChatHistory(),
