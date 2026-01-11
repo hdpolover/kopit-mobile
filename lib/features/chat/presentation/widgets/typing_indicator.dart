@@ -10,7 +10,7 @@ class TypingIndicator extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Text(
-          'AI is typing...',
+          'Kopit Assistant is typing...',
           style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
         ),
       ),

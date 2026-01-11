@@ -79,10 +79,10 @@ class ClipboardDrawer extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.help_outline),
-                  title: const Text('Help & Feedback'),
+                  title: const Text('Help & Guide'),
                   onTap: () {
-                    // TODO: Navigate to Help
                     Navigator.pop(context);
+                    context.push('/help');
                   },
                 ),
               ],

@@ -29,6 +29,7 @@ class _ChatView extends StatefulWidget {
 class _ChatViewState extends State<_ChatView> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  bool _isFirstLoad = true;
 
   @override
   void dispose() {
@@ -37,21 +38,28 @@ class _ChatViewState extends State<_ChatView> {
     super.dispose();
   }
 
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
+  void _scrollToBottom({bool animated = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        final position = _scrollController.position.maxScrollExtent;
+        if (animated) {
+          _scrollController.animateTo(
+            position,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        } else {
+          _scrollController.jumpTo(position);
+        }
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Assistant'),
+        title: const Text('Kopit Assistant'),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_outline),
@@ -67,8 +75,12 @@ class _ChatViewState extends State<_ChatView> {
             child: BlocConsumer<ChatBloc, ChatState>(
               listener: (context, state) {
                 if (state is ChatLoaded) {
-                  // Slight delay to allow list view to build items
-                  Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
+                  if (_isFirstLoad) {
+                    _isFirstLoad = false;
+                    _scrollToBottom(animated: false);
+                  } else {
+                     _scrollToBottom(animated: true);
+                  }
                 }
               },
               builder: (context, state) {
