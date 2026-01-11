@@ -72,16 +72,38 @@ class ChatRepositoryImpl implements ChatRepository {
     // 2. Prepare RAG Context (Search relevant clips)
     String contextData = '';
     try {
-       // Search for top 5 most relevant clips to the query
+       // A. Search for top relevant clips to the query
        final relevantClips = await _clipboardRepository.searchClipboardItems(message);
-       final topClips = relevantClips.take(10); // Increase context window slightly
        
-       if (topClips.isNotEmpty) {
-         contextData = topClips.map((c) => "ID: ${c.id} | Type: ${c.type} | Content: ${c.content}").join('\n');
-       } else {
-         final recentClipsStream = _clipboardRepository.getClipboardItems(limit: 10);
-         final recentClips = await recentClipsStream.first;
-         contextData = recentClips.map((c) => "ID: ${c.id} | Content: ${c.content}").join('\n');
+       // B. Get recent history (Last 50 items)
+       final recentClipsStream = _clipboardRepository.getClipboardItems(limit: 50);
+       final recentClips = await recentClipsStream.first;
+
+       // Combine: Priority to search results, then recent history
+       // Use a Map to deduplicate by ID
+       final Map<int, dynamic> composedClips = {};
+       
+       // Add recent clips first (so they are the base)
+       for (final c in recentClips) {
+         composedClips[c.id] = c;
+       }
+       // Overwrite/Add relevant search results (to ensure they are included)
+       for (final c in relevantClips.take(10)) {
+         composedClips[c.id] = c;
+       }
+       
+       final finalClips = composedClips.values.toList();
+       // Sort by ID desc (proxy for recency) or just keep them as is
+       // List context data
+       if (finalClips.isNotEmpty) {
+         contextData = finalClips.map((c) {
+           // Truncate content to avoid token limit explosion with 50 items
+           String content = c.content.replaceAll('\n', ' ');
+           if (content.length > 200) {
+             content = '${content.substring(0, 200)}...';
+           }
+           return "ID: ${c.id} | Type: ${c.type} | Content: $content";
+         }).join('\n');
        }
     } catch (e) {
       // Ignore context errors
