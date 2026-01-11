@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/enums/clip_type.dart';
@@ -13,8 +14,9 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   final AppDatabase _db;
   final ClassificationService _classificationService;
   final GeminiService _geminiService;
+  final SharedPreferences _prefs;
 
-  ClipboardRepositoryImpl(this._db, this._classificationService, this._geminiService);
+  ClipboardRepositoryImpl(this._db, this._classificationService, this._geminiService, this._prefs);
 
   @override
   Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0}) {
@@ -86,9 +88,26 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   }
 
   @override
+  Future<void> deleteClipsOlderThan(DateTime date) async {
+    await (_db.delete(_db.clipboardClips)
+      ..where((t) => t.isPinned.not()) // Don't delete pinned items
+      ..where((t) => t.createdAt.isSmallerThanValue(date))
+    ).go();
+  }
+
+  @override
   Future<void> performMaintenance() async {
+    // 1. Time-based cleanup (from settings)
+    final int autoDeleteDays = _prefs.getInt('settings_auto_delete_days') ?? 30; // Default to 30 days
+    if (autoDeleteDays > 0) {
+      final cutoffDate = DateTime.now().subtract(Duration(days: autoDeleteDays));
+      await deleteClipsOlderThan(cutoffDate);
+    }
+    
+    // 2. Count-based cleanup (safety net)
     await cleanupOldClips(keepCount: 1000); // Keep last 1000 + all pinned
-    // Run VACUUM to reclaim space
+    
+    // 3. Run VACUUM to reclaim space
     await _db.customStatement('VACUUM');
   }
 
@@ -129,7 +148,9 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
 
     // Auto-Summarize for long text
     String? finalSummary;
-    if (trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive) {
+    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
+
+    if (trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive && isAiEnabled) {
        // Fire and forget? No, we need it for insert. 
        // But we don't want to block the UI too long. 
        // Option A: Block (simplest). Option B: Update later.

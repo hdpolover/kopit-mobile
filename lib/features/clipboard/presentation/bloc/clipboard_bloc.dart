@@ -6,6 +6,7 @@ import '../../domain/usecases/add_clipboard_item.dart' as usecase;
 import '../../domain/usecases/delete_all_clipboard_items.dart' as usecase;
 import '../../domain/usecases/delete_clipboard_item.dart' as usecase;
 import '../../domain/usecases/get_clipboard_items.dart' as usecase;
+import '../../domain/usecases/perform_maintenance.dart' as usecase;
 import '../../domain/usecases/search_clipboard_items.dart' as usecase;
 import '../../domain/usecases/toggle_pin_item.dart' as usecase;
 import '../../../../core/usecases/usecase.dart';
@@ -35,6 +36,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   final usecase.TogglePinItem _togglePinItem;
   final usecase.SearchClipboardItems _searchClipboardItems;
   final usecase.DeleteAllClipboardItems _deleteAllClipboardItems;
+  final usecase.PerformMaintenance _performMaintenance;
   
   StreamSubscription? _clipboardSubscription;
   static const int _initialLimit = 10;
@@ -49,6 +51,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     this._togglePinItem,
     this._searchClipboardItems,
     this._deleteAllClipboardItems,
+    this._performMaintenance,
   ) : super(ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
     on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
@@ -86,6 +89,9 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     Emitter<ClipboardState> emit,
   ) {
     emit(ClipboardLoading());
+    // Perform maintenance in background
+    _performMaintenance(NoParams());
+
     _currentLimit = _initialLimit;
     _clipboardSubscription?.cancel();
     // Start with 10 items, max 50

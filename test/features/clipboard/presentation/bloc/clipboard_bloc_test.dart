@@ -7,6 +7,7 @@ import 'package:kopit/features/clipboard/domain/usecases/add_clipboard_item.dart
 import 'package:kopit/features/clipboard/domain/usecases/delete_all_clipboard_items.dart';
 import 'package:kopit/features/clipboard/domain/usecases/delete_clipboard_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/get_clipboard_items.dart';
+import 'package:kopit/features/clipboard/domain/usecases/perform_maintenance.dart';
 import 'package:kopit/features/clipboard/domain/usecases/search_clipboard_items.dart';
 import 'package:kopit/features/clipboard/domain/usecases/toggle_pin_item.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
@@ -25,6 +26,7 @@ import 'clipboard_bloc_test.mocks.dart';
   TogglePinItem,
   SearchClipboardItems,
   DeleteAllClipboardItems,
+  PerformMaintenance,
 ])
 void main() {
   late ClipboardBloc clipboardBloc;
@@ -34,6 +36,7 @@ void main() {
   late MockTogglePinItem mockTogglePinItem;
   late MockSearchClipboardItems mockSearchClipboardItems;
   late MockDeleteAllClipboardItems mockDeleteAllClipboardItems;
+  late MockPerformMaintenance mockPerformMaintenance;
 
   setUp(() {
     provideDummy<Either<Failure, void>>(const Right(null));
@@ -45,6 +48,9 @@ void main() {
     mockTogglePinItem = MockTogglePinItem();
     mockSearchClipboardItems = MockSearchClipboardItems();
     mockDeleteAllClipboardItems = MockDeleteAllClipboardItems();
+    mockPerformMaintenance = MockPerformMaintenance();
+
+    when(mockPerformMaintenance(any)).thenAnswer((_) async => const Right(null));
 
     clipboardBloc = ClipboardBloc(
       mockGetClipboardItems,
@@ -53,6 +59,7 @@ void main() {
       mockTogglePinItem,
       mockSearchClipboardItems,
       mockDeleteAllClipboardItems,
+      mockPerformMaintenance,
     );
   });
 

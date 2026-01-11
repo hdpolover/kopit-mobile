@@ -7,6 +7,8 @@ import '../../../../core/utils/share_intent_handler.dart';
 import '../../../../core/utils/clipboard_watcher_service.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loader.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/clipboard_bloc.dart';
 import '../bloc/clipboard_event.dart';
 import '../bloc/clipboard_state.dart';
@@ -76,7 +78,7 @@ class _ClipboardViewState extends State<ClipboardView> {
         onPressed: () {
           context.push('/chat');
         },
-         child: const Icon(Icons.auto_awesome),
+        child: const Icon(Icons.auto_awesome),
       ),
       body: BlocBuilder<ClipboardBloc, ClipboardState>(
         builder: (context, state) {

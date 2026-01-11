@@ -4,20 +4,37 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import '../../features/clipboard/presentation/bloc/clipboard_event.dart';
 
 @singleton
 class ClipboardWatcherService with ClipboardListener {
+  final SharedPreferences _prefs;
   BuildContext? _context;
   String? _lastAppCopiedText;
   Timer? _debounceTimer;
   final Set<String> _recentAppCopies = {}; // Better duplicate tracking
 
+  ClipboardWatcherService(this._prefs);
+
   void initialize(BuildContext context) {
     _context = context;
-    clipboardWatcher.addListener(this);
-    clipboardWatcher.start();
+    if (_prefs.getBool('settings_clip_watcher_enabled') ?? true) {
+      clipboardWatcher.addListener(this);
+      clipboardWatcher.start();
+    }
+  }
+
+  // Allow dynamic toggling
+  void updateState(bool isEnabled) {
+    if (isEnabled) {
+      clipboardWatcher.addListener(this);
+      clipboardWatcher.start();
+    } else {
+      clipboardWatcher.removeListener(this);
+      clipboardWatcher.stop();
+    }
   }
 
   void dispose() {

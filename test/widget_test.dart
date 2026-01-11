@@ -12,6 +12,9 @@ import 'package:kopit/core/utils/clipboard_watcher_service.dart';
 import 'package:kopit/core/utils/share_intent_handler.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
+import 'package:kopit/features/settings/presentation/bloc/settings_bloc.dart'; // Import SettingsBloc
+import 'package:kopit/features/settings/presentation/bloc/settings_event.dart'; // Import SettingsEvent
+import 'package:kopit/features/settings/presentation/bloc/settings_state.dart'; // Import SettingsState
 import 'package:kopit/features/settings/presentation/bloc/theme_bloc.dart'; // Import ThemeBloc
 import 'package:kopit/features/settings/presentation/bloc/theme_state.dart';
 import 'package:flutter/material.dart'; // Import for ThemeMode
@@ -27,12 +30,14 @@ import 'widget_test.mocks.dart';
   ShareIntentHandler,
   ClipboardWatcherService,
   ThemeBloc, // Generate mock for ThemeBloc
+  SettingsBloc, // Generate mock for SettingsBloc
 ])
 void main() {
   late MockClipboardBloc mockClipboardBloc;
   late MockShareIntentHandler mockShareIntentHandler;
   late MockClipboardWatcherService mockClipboardWatcherService;
   late MockThemeBloc mockThemeBloc; // Mock instance
+  late MockSettingsBloc mockSettingsBloc; // Mock instance
   late AppRouter appRouter;
 
   setUp(() async {
@@ -46,6 +51,7 @@ void main() {
     mockShareIntentHandler = MockShareIntentHandler();
     mockClipboardWatcherService = MockClipboardWatcherService();
     mockThemeBloc = MockThemeBloc(); // Initialize mock
+    mockSettingsBloc = MockSettingsBloc(); // Initialize mock
     appRouter = AppRouter();
 
     // Setup GetIt
@@ -55,6 +61,7 @@ void main() {
     getIt.registerSingleton<ShareIntentHandler>(mockShareIntentHandler);
     getIt.registerSingleton<ClipboardWatcherService>(mockClipboardWatcherService);
     getIt.registerSingleton<ThemeBloc>(mockThemeBloc); // Register mock
+    getIt.registerSingleton<SettingsBloc>(mockSettingsBloc); // Register mock
     getIt.registerSingleton<AppRouter>(appRouter);
 
     // Stub methods for ClipboardBloc
@@ -67,6 +74,12 @@ void main() {
     when(mockThemeBloc.stream).thenAnswer((_) => Stream.value(const ThemeState(themeMode: ThemeMode.system)));
     when(mockThemeBloc.state).thenReturn(const ThemeState(themeMode: ThemeMode.system)); 
     when(mockThemeBloc.close()).thenAnswer((_) async {});
+
+    // Stub methods for SettingsBloc
+    when(mockSettingsBloc.stream).thenAnswer((_) => Stream.value(const SettingsState(isAiEnabled: true)));
+    when(mockSettingsBloc.state).thenReturn(const SettingsState(isAiEnabled: true));
+    when(mockSettingsBloc.close()).thenAnswer((_) async {});
+    when(mockSettingsBloc.add(any)).thenReturn(null);
   });
 
   tearDown(() {

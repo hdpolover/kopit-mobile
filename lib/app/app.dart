@@ -4,6 +4,8 @@ import '../core/config/env_config.dart';
 import '../core/di/injection.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/app_theme.dart';
+import '../features/settings/presentation/bloc/settings_bloc.dart';
+import '../features/settings/presentation/bloc/settings_event.dart';
 import '../features/settings/presentation/bloc/theme_bloc.dart';
 import '../features/settings/presentation/bloc/theme_state.dart';
 
@@ -17,6 +19,7 @@ class ClipboardManagerApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => getIt<ThemeBloc>()),
+        BlocProvider(create: (_) => getIt<SettingsBloc>()..add(LoadSettings())),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {

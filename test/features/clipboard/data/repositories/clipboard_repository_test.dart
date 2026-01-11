@@ -7,20 +7,23 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'clipboard_repository_test.mocks.dart';
 
-@GenerateMocks([ClassificationService, GeminiService])
+@GenerateMocks([ClassificationService, GeminiService, SharedPreferences])
 void main() {
   late AppDatabase database;
   late ClipboardRepositoryImpl repository;
   late MockClassificationService mockClassificationService;
   late MockGeminiService mockGeminiService;
+  late MockSharedPreferences mockSharedPreferences;
 
   setUp(() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
     mockClassificationService = MockClassificationService();
     mockGeminiService = MockGeminiService();
+    mockSharedPreferences = MockSharedPreferences();
     
     // Default stub
     when(mockClassificationService.classify(any)).thenAnswer(
@@ -31,7 +34,16 @@ void main() {
     when(mockGeminiService.generateSummary(any))
       .thenAnswer((_) async => null);
 
-    repository = ClipboardRepositoryImpl(database, mockClassificationService, mockGeminiService);
+    // Default stub for SharedPreferences
+    when(mockSharedPreferences.getBool(any)).thenReturn(true);
+    when(mockSharedPreferences.getInt(any)).thenReturn(30);
+
+    repository = ClipboardRepositoryImpl(
+      database,
+      mockClassificationService,
+      mockGeminiService,
+      mockSharedPreferences,
+    );
   });
 
   tearDown(() async {
@@ -90,5 +102,36 @@ void main() {
     
     final results2 = await repository.searchClipboardItems('Banana');
     expect(results2.length, 1);
+  });
+
+  test('should not generate summary if AI is disabled in settings', () async {
+    // Arrange
+    when(mockSharedPreferences.getBool('settings_ai_enabled')).thenReturn(false);
+    final longContent = 'A' * 600; // > 500 chars
+
+    // Act
+    await repository.addClipboardItem(longContent);
+
+    // Assert
+    verifyNever(mockGeminiService.generateSummary(any));
+    
+    final items = await repository.getClipboardItems().first;
+    expect(items.first.summary, null);
+  });
+
+  test('should generate summary if AI is enabled in settings and content is long', () async {
+    // Arrange
+    when(mockSharedPreferences.getBool('settings_ai_enabled')).thenReturn(true);
+    when(mockGeminiService.generateSummary(any)).thenAnswer((_) async => 'Summary');
+    final longContent = 'A' * 600;
+
+    // Act
+    await repository.addClipboardItem(longContent);
+
+    // Assert
+    verify(mockGeminiService.generateSummary(any)).called(1);
+    
+    final items = await repository.getClipboardItems().first;
+    expect(items.first.summary, 'Summary');
   });
 }

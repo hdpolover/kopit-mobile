@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/di/injection.dart';
 import '../bloc/chat_bloc.dart';
 import '../bloc/chat_event.dart';
@@ -12,6 +14,36 @@ class ChatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Security check: Check if AI is enabled before showing the page
+    final prefs = getIt<SharedPreferences>();
+    final isAiEnabled = prefs.getBool('settings_ai_enabled') ?? true;
+
+    if (!isAiEnabled) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Kopit Assistant')),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.smart_toy_outlined, size: 64, color: Colors.grey),
+              const SizedBox(height: 16),
+              const Text(
+                'AI Features are disabled',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text('Enable them in Settings to use the assistant.'),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => context.pop(),
+                child: const Text('Go Back'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return BlocProvider(
       create: (_) => getIt<ChatBloc>()..add(LoadChatHistory()),
       child: const _ChatView(),

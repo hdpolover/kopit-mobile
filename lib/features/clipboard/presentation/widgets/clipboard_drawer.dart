@@ -64,8 +64,8 @@ class ClipboardDrawer extends StatelessWidget {
                   leading: const Icon(Icons.settings_outlined),
                   title: const Text('Preferences'),
                   onTap: () {
-                    // TODO: Navigate to Settings
                     Navigator.pop(context);
+                    context.push('/settings');
                   },
                 ),
                 const Divider(),

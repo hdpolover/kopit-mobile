@@ -4,6 +4,7 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/chat/presentation/pages/chat_page.dart';
 import '../../features/clipboard/presentation/pages/clipboard_page.dart';
 import '../../features/settings/presentation/pages/help_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
 
 @singleton
 class AppRouter {
@@ -21,6 +22,10 @@ class AppRouter {
       GoRoute(
         path: '/analytics',
         builder: (context, state) => const AnalyticsPage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsPage(),
       ),
       GoRoute(
         path: '/help',
