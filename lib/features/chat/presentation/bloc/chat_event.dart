@@ -18,4 +18,13 @@ class SendMessage extends ChatEvent {
   List<Object> get props => [message];
 }
 
+class CopyClipFromChat extends ChatEvent {
+  final int clipId;
+
+  const CopyClipFromChat(this.clipId);
+
+  @override
+  List<Object> get props => [clipId];
+}
+
 class ClearChatHistory extends ChatEvent {}

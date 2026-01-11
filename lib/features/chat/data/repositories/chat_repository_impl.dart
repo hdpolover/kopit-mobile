@@ -52,14 +52,14 @@ class ChatRepositoryImpl implements ChatRepository {
     try {
        // Search for top 5 most relevant clips to the query
        final relevantClips = await _clipboardRepository.searchClipboardItems(message);
-       final topClips = relevantClips.take(5);
+       final topClips = relevantClips.take(10); // Increase context window slightly
        
        if (topClips.isNotEmpty) {
-         contextData = topClips.map((c) => "- ${c.content} (Type: ${c.type})").join('\n');
+         contextData = topClips.map((c) => "ID: ${c.id} | Type: ${c.type} | Content: ${c.content}").join('\n');
        } else {
          final recentClipsStream = _clipboardRepository.getClipboardItems(limit: 10);
          final recentClips = await recentClipsStream.first;
-         contextData = recentClips.map((c) => "- ${c.content}").join('\n');
+         contextData = recentClips.map((c) => "ID: ${c.id} | Content: ${c.content}").join('\n');
        }
     } catch (e) {
       // Ignore context errors
@@ -70,18 +70,22 @@ class ChatRepositoryImpl implements ChatRepository {
     
       try {
         final prompt = '''
-You are a helpful assistant for a Clipboard Manager app called "Kopit".
-The user is asking a question or request: "$message"
+You are Kopit Assistant, a helpful AI for the Kopit Clipboard Manager.
+The user is asking: "$message"
 
-Here is some context from their clipboard history that might be relevant:
+Relevant Clipboard History (ID | Type | Content):
 $contextData
 
 Instructions:
-1. Answer the user's question based on the context provided above.
-2. If the answer is in the clipboard context, cite it strictly. 
-3. If the user asks to summarize, summarize the context items.
-4. If the context is empty or irrelevant, politely say you couldn't find relevant info in their clipboard history.
-5. Keep answers concise and helpful.
+1. Answer legally and helpfully.
+2. If you find relevant items in the history, list them clearly.
+3. CRITICAL: When listing a specific item, ALWAYS provide a "Copy" link using this format: `[Copy](copy://<ID>)`.
+   Example: 
+   * "My Secret Password" [Copy](copy://42)
+   * "081234567890" [Copy](copy://105)
+4. Do not use citation language like "Cited from...". Just present the facts.
+5. If you are summarizing, just write the summary.
+6. Keep it conversational.
 ''';
 
         aiResponseText = await _geminiService.generateContent(prompt);

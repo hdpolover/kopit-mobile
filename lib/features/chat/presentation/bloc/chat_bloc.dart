@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../clipboard/domain/repositories/clipboard_repository.dart';
 import '../../domain/repositories/chat_repository.dart';
 import 'chat_event.dart';
 import 'chat_state.dart';
@@ -8,11 +10,26 @@ import 'chat_state.dart';
 @injectable
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatRepository _chatRepository;
+  final ClipboardRepository _clipboardRepository;
 
-  ChatBloc(this._chatRepository) : super(ChatInitial()) {
+  ChatBloc(this._chatRepository, this._clipboardRepository) : super(ChatInitial()) {
     on<LoadChatHistory>(_onLoadChatHistory);
     on<SendMessage>(_onSendMessage);
     on<ClearChatHistory>(_onClearChatHistory);
+    on<CopyClipFromChat>(_onCopyClipFromChat);
+  }
+
+  Future<void> _onCopyClipFromChat(
+    CopyClipFromChat event,
+    Emitter<ChatState> emit,
+  ) async {
+    try {
+      final item = await _clipboardRepository.getClipboardItem(event.clipId);
+      if (item != null) {
+        await Clipboard.setData(ClipboardData(text: item.content));
+        // We could emit a "Copied" state here if we want to show a SnackBar
+      }
+    } catch (_) {}
   }
 
   Future<void> _onLoadChatHistory(

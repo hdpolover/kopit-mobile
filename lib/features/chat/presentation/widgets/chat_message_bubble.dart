@@ -3,10 +3,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../domain/entities/chat_message.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/chat_bloc.dart';
+import '../bloc/chat_event.dart';
+import 'chat_references_sheet.dart';
+
 class ChatMessageBubble extends StatelessWidget {
   final ChatMessage message;
 
   const ChatMessageBubble({super.key, required this.message});
+
+  List<int> _extractReferencedIds(String content) {
+    final regex = RegExp(r'copy://(\d+)');
+    final matches = regex.allMatches(content);
+    return matches.map((m) => int.parse(m.group(1)!)).toSet().toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +30,8 @@ class ChatMessageBubble extends StatelessWidget {
     final backgroundColor = isUser ? colorScheme.primary : (theme.brightness == Brightness.light ? Colors.grey[200] : Colors.grey[800]);
     final textColor = isUser ? colorScheme.onPrimary : (theme.brightness == Brightness.light ? Colors.black87 : Colors.white);
     
+    final referencedIds = isUser ? <int>[] : _extractReferencedIds(message.content);
+
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -37,11 +50,13 @@ class ChatMessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MarkdownBody(
-              data: message.content,
-              selectable: true,
-              styleSheet: MarkdownStyleSheet(
-                p: TextStyle(color: textColor),
+            SelectionArea(
+              child: MarkdownBody(
+                data: message.content,
+                selectable: false,
+                styleSheet: MarkdownStyleSheet(
+                  a: TextStyle(color: isUser ? Colors.white : Colors.blueAccent, decoration: TextDecoration.underline),
+                  p: TextStyle(color: textColor),
                 listBullet: TextStyle(color: textColor),
                 strong: TextStyle(color: textColor, fontWeight: FontWeight.bold),
                 em: TextStyle(color: textColor, fontStyle: FontStyle.italic),
@@ -58,11 +73,54 @@ class ChatMessageBubble extends StatelessWidget {
                    border: Border.all(color: Colors.grey.withOpacity(0.3)),
                 ),
               ),
-              onTapText: () {
-                // Optional: Toggle minimal UI or date on tap
+              onTapLink: (text, href, title) {
+                if (href != null && href.startsWith('copy://')) {
+                  final idString = href.replaceFirst('copy://', '');
+                  final id = int.tryParse(idString);
+                  if (id != null) {
+                    context.read<ChatBloc>().add(CopyClipFromChat(id));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Item copied to clipboard!')),
+                    );
+                  }
+                }
               },
             ),
-            if (!isUser) ...[
+            ),
+            if (referencedIds.isNotEmpty) ...[
+               const SizedBox(height: 12),
+               Divider(height: 1, color: textColor.withOpacity(0.2)),
+               const SizedBox(height: 8),
+               InkWell(
+                 onTap: () {
+                   showModalBottomSheet(
+                     context: context,
+                     isScrollControlled: true,
+                     useSafeArea: true,
+                     backgroundColor: Colors.transparent,
+                     builder: (context) => ChatReferencesSheet(clipIds: referencedIds),
+                   );
+                 },
+                 child: Row(
+                   mainAxisSize: MainAxisSize.min,
+                   children: [
+                     Icon(Icons.list_alt, size: 16, color: textColor.withOpacity(0.8)),
+                     const SizedBox(width: 6),
+                     Text(
+                       'View ${referencedIds.length} referenced items',
+                       style: TextStyle(
+                         color: textColor.withOpacity(0.9),
+                         fontSize: 12,
+                         fontWeight: FontWeight.w600,
+                       ),
+                     ),
+                     const SizedBox(width: 4),
+                     Icon(Icons.arrow_forward_ios, size: 10, color: textColor.withOpacity(0.6)),
+                   ],
+                 ),
+               ),
+            ],
+            if (!isUser && referencedIds.isEmpty) ...[
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,

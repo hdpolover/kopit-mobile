@@ -239,4 +239,25 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
       );
     }).toList();
   }
+
+  @override
+  Future<ClipboardItem?> getClipboardItem(int id) async {
+    final row = await (_db.select(_db.clipboardClips)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+
+    if (row == null) return null;
+
+    return ClipboardItem(
+      id: row.id,
+      content: row.content,
+      createdAt: row.createdAt,
+      isPinned: row.isPinned,
+      category: row.category,
+      type: row.type ?? 'text',
+      isSensitive: row.isSensitive ?? false,
+      summary: row.summary,
+      copyCount: row.copyCount ?? 0,
+    );
+  }
 }
