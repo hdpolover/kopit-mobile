@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
@@ -43,6 +44,14 @@ class ClipboardDrawer extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
+                ListTile(
+                  leading: const Icon(Icons.analytics_outlined),
+                  title: const Text('Analytics'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push('/analytics');
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.person_outline),
                   title: const Text('Profile'),

@@ -1,6 +1,7 @@
 import 'package:kopit/core/database/app_database.dart';
 import 'package:kopit/features/clipboard/data/repositories/clipboard_repository_impl.dart';
 import 'package:kopit/core/utils/classification_service.dart';
+import 'package:kopit/core/services/gemini_service.dart';
 import 'package:kopit/core/enums/clip_type.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,22 +10,28 @@ import 'package:mockito/mockito.dart';
 
 import 'clipboard_repository_test.mocks.dart';
 
-@GenerateMocks([ClassificationService])
+@GenerateMocks([ClassificationService, GeminiService])
 void main() {
   late AppDatabase database;
   late ClipboardRepositoryImpl repository;
   late MockClassificationService mockClassificationService;
+  late MockGeminiService mockGeminiService;
 
   setUp(() {
     database = AppDatabase.forTesting(NativeDatabase.memory());
     mockClassificationService = MockClassificationService();
+    mockGeminiService = MockGeminiService();
     
     // Default stub
     when(mockClassificationService.classify(any)).thenAnswer(
       (_) async => const ClassificationResult(type: ClipType.text)
     );
 
-    repository = ClipboardRepositoryImpl(database, mockClassificationService);
+    // Default stub for GeminiService
+    when(mockGeminiService.generateSummary(any))
+      .thenAnswer((_) async => null);
+
+    repository = ClipboardRepositoryImpl(database, mockClassificationService, mockGeminiService);
   });
 
   tearDown(() async {

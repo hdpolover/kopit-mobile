@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/enums/clip_type.dart';
 import '../../../../core/utils/classification_service.dart';
+import '../../../../core/services/gemini_service.dart';
 import '../../domain/entities/clipboard_item.dart';
 import '../../domain/repositories/clipboard_repository.dart';
 
@@ -11,8 +12,9 @@ import '../../domain/repositories/clipboard_repository.dart';
 class ClipboardRepositoryImpl implements ClipboardRepository {
   final AppDatabase _db;
   final ClassificationService _classificationService;
+  final GeminiService _geminiService;
 
-  ClipboardRepositoryImpl(this._db, this._classificationService);
+  ClipboardRepositoryImpl(this._db, this._classificationService, this._geminiService);
 
   @override
   Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0}) {
@@ -125,12 +127,27 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
        finalIsSensitive = isSensitive;
     }
 
+    // Auto-Summarize for long text
+    String? finalSummary;
+    if (trimmed.length > 500 && finalType == ClipType.text) {
+       // Fire and forget? No, we need it for insert. 
+       // But we don't want to block the UI too long. 
+       // Option A: Block (simplest). Option B: Update later.
+       // Let's block for now as 2.5 flash is fast.
+       try {
+         finalSummary = await _geminiService.generateSummary(trimmed);
+       } catch (e) {
+         // ignore
+       }
+    }
+
     final id = await _db.into(_db.clipboardClips).insert(
           ClipboardClipsCompanion.insert(
             content: trimmed,
             createdAt: DateTime.now(),
             type: Value(finalType.name.toLowerCase()),
             isSensitive: Value(finalIsSensitive),
+            summary: Value(finalSummary),
           ),
         );
 

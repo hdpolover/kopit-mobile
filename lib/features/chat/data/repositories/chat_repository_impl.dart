@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'package:drift/drift.dart';
-import 'package:http/http.dart' as http;
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/config/env_config.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/services/gemini_service.dart';
 import '../../domain/entities/chat_message.dart' as domain;
 import '../../domain/repositories/chat_repository.dart';
 import '../../../clipboard/domain/repositories/clipboard_repository.dart';
@@ -13,11 +11,9 @@ import '../../../clipboard/domain/repositories/clipboard_repository.dart';
 class ChatRepositoryImpl implements ChatRepository {
   final AppDatabase _db;
   final ClipboardRepository _clipboardRepository;
-  
-  // Choose model: gemini-1.5-flash, gemini-1.5-pro, gemini-pro, gemini-2.5-flash
-  static const String _modelName = 'gemini-2.5-flash';
+  final GeminiService _geminiService;
 
-  ChatRepositoryImpl(this._db, this._clipboardRepository);
+  ChatRepositoryImpl(this._db, this._clipboardRepository, this._geminiService);
 
   @override
   Stream<List<domain.ChatMessage>> getChatHistory() {
@@ -69,13 +65,9 @@ class ChatRepositoryImpl implements ChatRepository {
       // Ignore context errors
     }
 
-    // 3. Call AI via REST API
+    // 3. Call AI via GeminiService
     String aiResponseText = '';
-    final apiKey = EnvConfig.geminiApiKey;
     
-    if (apiKey.isEmpty) {
-      aiResponseText = "I'm sorry, I can't answer that because the API key is missing. Please check .env file.";
-    } else {
       try {
         final prompt = '''
 You are a helpful assistant for a Clipboard Manager app called "Kopit".
@@ -92,38 +84,11 @@ Instructions:
 5. Keep answers concise and helpful.
 ''';
 
-        final url = Uri.parse(
-            'https://generativelanguage.googleapis.com/v1beta/models/$_modelName:generateContent?key=$apiKey');
-        
-        final response = await http.post(
-          url,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            "contents": [
-              {
-                "parts": [
-                  {"text": prompt}
-                ]
-              }
-            ]
-          }),
-        );
+        aiResponseText = await _geminiService.generateContent(prompt);
 
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          // Parse response: candidates[0].content.parts[0].text
-          try {
-             aiResponseText = data['candidates'][0]['content']['parts'][0]['text'];
-          } catch (e) {
-             aiResponseText = "Error parsing AI response: ${response.body}";
-          }
-        } else {
-          aiResponseText = "AI Error (${response.statusCode}): ${response.body}";
-        }
       } catch (e) {
         aiResponseText = "Error communicating with AI: $e";
       }
-    }
 
     // 4. Save AI Response to DB
     await _db.into(_db.chatMessages).insert(
