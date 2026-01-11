@@ -113,44 +113,67 @@ class ClassificationService {
       }
       
       if (annotations.isNotEmpty) {
-        // Prioritize the entity that covers most of the string
-        // For simplicity, just check the first one or the one with highest confidence
-        // ML Kit returns a list. If the *entire* string is an entity, that's our type.
+        // Prioritize the entity that covers most of the string (dominant entity)
+        // We require the entity to cover a significant portion of the text (> 80%) 
+        // to classify the *entire* clip as that type.
         
+        ClipType bestType = ClipType.text;
+        double maxCoverage = 0.0;
+        final int textLength = trimmed.length;
+
         for (final annotation in annotations) {
+           final double coverage = (annotation.end - annotation.start) / textLength;
+           
            for (final entity in annotation.entities) {
+             ClipType? potentialType;
              switch (entity.type) {
                case EntityType.url:
-                 return ClassificationResult(type: ClipType.url, entities: extractedEntities);
-               case EntityType.email:
-                 return ClassificationResult(type: ClipType.email, entities: extractedEntities);
-               case EntityType.phone:
-                 return ClassificationResult(type: ClipType.phone, entities: extractedEntities);
-               case EntityType.address:
-                 return ClassificationResult(type: ClipType.address, entities: extractedEntities);
-               case EntityType.dateTime:
-                 return ClassificationResult(type: ClipType.dateTime, entities: extractedEntities);
-               case EntityType.flightNumber:
-                 return ClassificationResult(type: ClipType.flightNumber, entities: extractedEntities);
-               case EntityType.iban:
-                 return ClassificationResult(type: ClipType.payment, isSensitive: true, entities: extractedEntities);
-               case EntityType.paymentCard:
-                 return ClassificationResult(type: ClipType.payment, isSensitive: true, entities: extractedEntities);
-               case EntityType.money:
-                 // Money could be just text, unless it's just a number
+                 potentialType = ClipType.url;
                  break;
-               case EntityType.trackingNumber:
-                 // Tracking number is useful, but we mapped it to unknown or maybe create a type?
-                 // For now, treat as text or add type. Plan said 'Tracking #'
-                 // Let's stick to text for now or 'unknown' if we don't have a type.
+               case EntityType.email:
+                 potentialType = ClipType.email;
+                 break;
+               case EntityType.phone:
+                 potentialType = ClipType.phone;
+                 break;
+               case EntityType.address:
+                 potentialType = ClipType.address;
+                 break;
+               case EntityType.dateTime:
+                 potentialType = ClipType.dateTime;
+                 break;
+               case EntityType.flightNumber:
+                 potentialType = ClipType.flightNumber;
+                 break;
+               case EntityType.iban:
+               case EntityType.paymentCard:
+                 potentialType = ClipType.payment;
                  break;
                default:
-                 break;
+                 potentialType = null;
+             }
+             
+             if (potentialType != null) {
+               // Only consider it a "Type" if it dominates the content
+               if (coverage > 0.8) {
+                  if (coverage > maxCoverage) {
+                    maxCoverage = coverage;
+                    bestType = potentialType;
+                  }
+               }
              }
            }
         }
         
-        // Return with text type but with entities
+        if (bestType != ClipType.text) {
+             return ClassificationResult(
+               type: bestType, 
+               entities: extractedEntities,
+               isSensitive: bestType == ClipType.payment,
+             );
+        }
+        
+        // Return with text type but with entities (e.g. text containing a date)
         if (extractedEntities.isNotEmpty) {
              return ClassificationResult(type: ClipType.text, entities: extractedEntities);
         }
