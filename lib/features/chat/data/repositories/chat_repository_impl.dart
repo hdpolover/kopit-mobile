@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/database/app_database.dart';
@@ -117,8 +118,9 @@ class ChatRepositoryImpl implements ChatRepository {
            return "ID: ${c.id} | Type: ${c.type} | Content: $content";
          }).join('\n');
        }
-    } catch (e) {
-      // Ignore context errors
+    } on Exception catch (e) {
+      debugPrint('[ChatRepository] Failed to build RAG context: $e');
+      // Continue with empty context — AI still responds without clipboard data.
     }
 
     // 3. Prepare Conversation History
@@ -141,7 +143,9 @@ class ChatRepositoryImpl implements ChatRepository {
           return '$role: ${m.content}';
         }).join('\n\n');
       }
-    } catch (_) {}
+    } on Exception catch (e) {
+      debugPrint('[ChatRepository] Failed to load conversation history: $e');
+    }
 
     // 4. Call AI via GeminiService
     String aiResponseText = '';
