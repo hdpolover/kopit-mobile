@@ -9,8 +9,8 @@ import '../../domain/usecases/get_clipboard_items.dart' as usecase;
 import '../../domain/usecases/perform_maintenance.dart' as usecase;
 import '../../domain/usecases/search_clipboard_items.dart' as usecase;
 import '../../domain/usecases/toggle_pin_item.dart' as usecase;
+import '../../domain/usecases/increment_copy_count.dart' as usecase;
 import '../../../../core/usecases/usecase.dart';
-import '../../domain/repositories/clipboard_repository.dart';
 import 'clipboard_event.dart';
 import 'clipboard_state.dart';
 
@@ -37,7 +37,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   final usecase.SearchClipboardItems _searchClipboardItems;
   final usecase.DeleteAllClipboardItems _deleteAllClipboardItems;
   final usecase.PerformMaintenance _performMaintenance;
-  final ClipboardRepository _clipboardRepository;
+  final usecase.IncrementCopyCount _incrementCopyCount;
 
   StreamSubscription? _clipboardSubscription;
   static const int _initialLimit = 20;
@@ -54,7 +54,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     this._searchClipboardItems,
     this._deleteAllClipboardItems,
     this._performMaintenance,
-    this._clipboardRepository,
+    this._incrementCopyCount,
   ) : super(ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
     on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
@@ -162,7 +162,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     CopyClipboardItem event,
     Emitter<ClipboardState> emit,
   ) async {
-    await _clipboardRepository.incrementCopyCount(event.id);
+    await _incrementCopyCount(event.id);
   }
 
   void _onSearchClipboardItems(

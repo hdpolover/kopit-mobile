@@ -3,11 +3,11 @@ import 'package:fpdart/fpdart.dart';
 import 'package:kopit/core/usecases/usecase.dart';
 import 'package:kopit/core/error/failures.dart';
 import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
-import 'package:kopit/features/clipboard/domain/repositories/clipboard_repository.dart';
 import 'package:kopit/features/clipboard/domain/usecases/add_clipboard_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/delete_all_clipboard_items.dart';
 import 'package:kopit/features/clipboard/domain/usecases/delete_clipboard_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/get_clipboard_items.dart';
+import 'package:kopit/features/clipboard/domain/usecases/increment_copy_count.dart';
 import 'package:kopit/features/clipboard/domain/usecases/perform_maintenance.dart';
 import 'package:kopit/features/clipboard/domain/usecases/search_clipboard_items.dart';
 import 'package:kopit/features/clipboard/domain/usecases/toggle_pin_item.dart';
@@ -28,7 +28,7 @@ import 'clipboard_bloc_test.mocks.dart';
   SearchClipboardItems,
   DeleteAllClipboardItems,
   PerformMaintenance,
-  ClipboardRepository,
+  IncrementCopyCount,
 ])
 void main() {
   late ClipboardBloc clipboardBloc;
@@ -39,7 +39,7 @@ void main() {
   late MockSearchClipboardItems mockSearchClipboardItems;
   late MockDeleteAllClipboardItems mockDeleteAllClipboardItems;
   late MockPerformMaintenance mockPerformMaintenance;
-  late MockClipboardRepository mockClipboardRepository;
+  late MockIncrementCopyCount mockIncrementCopyCount;
 
   setUp(() {
     provideDummy<Either<Failure, void>>(const Right(null));
@@ -52,7 +52,7 @@ void main() {
     mockSearchClipboardItems = MockSearchClipboardItems();
     mockDeleteAllClipboardItems = MockDeleteAllClipboardItems();
     mockPerformMaintenance = MockPerformMaintenance();
-    mockClipboardRepository = MockClipboardRepository();
+    mockIncrementCopyCount = MockIncrementCopyCount();
 
     when(mockPerformMaintenance(any)).thenAnswer((_) async => const Right(null));
 
@@ -64,7 +64,7 @@ void main() {
       mockSearchClipboardItems,
       mockDeleteAllClipboardItems,
       mockPerformMaintenance,
-      mockClipboardRepository,
+      mockIncrementCopyCount,
     );
   });
 
@@ -157,17 +157,15 @@ void main() {
 
   group('CopyClipboardItem', () {
     blocTest<ClipboardBloc, ClipboardState>(
-      'calls incrementCopyCount on repository when item is copied',
+      'calls IncrementCopyCount use case when item is copied',
       build: () {
-        when(mockClipboardRepository.incrementCopyCount(1))
-            .thenAnswer((_) async {});
+        when(mockIncrementCopyCount.call(1)).thenAnswer((_) async {});
         return clipboardBloc;
       },
       act: (bloc) => bloc.add(const clipboard_events.CopyClipboardItem(1)),
       verify: (_) {
-        verify(mockClipboardRepository.incrementCopyCount(1)).called(1);
+        verify(mockIncrementCopyCount.call(1)).called(1);
       },
     );
   });
 }
-
