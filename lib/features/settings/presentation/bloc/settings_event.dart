@@ -1,13 +1,15 @@
 import 'package:equatable/equatable.dart';
 
-abstract class SettingsEvent extends Equatable {
+sealed class SettingsEvent extends Equatable {
   const SettingsEvent();
 
   @override
   List<Object> get props => [];
 }
 
-class LoadSettings extends SettingsEvent {}
+class LoadSettings extends SettingsEvent {
+  const LoadSettings();
+}
 
 class ToggleAiEnabled extends SettingsEvent {
   final bool isEnabled;

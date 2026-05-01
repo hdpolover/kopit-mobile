@@ -1,35 +1,38 @@
 import 'package:equatable/equatable.dart';
+import 'package:kopit/features/chat/domain/entities/chat_message.dart';
 
-import '../../domain/entities/chat_message.dart';
-
-abstract class ChatState extends Equatable {
+sealed class ChatState extends Equatable {
   const ChatState();
 
   @override
   List<Object> get props => [];
 }
 
-class ChatInitial extends ChatState {}
+class ChatInitial extends ChatState {
+  const ChatInitial();
+}
 
-class ChatLoading extends ChatState {}
+class ChatLoading extends ChatState {
+  const ChatLoading();
+}
 
 class ChatLoaded extends ChatState {
   final List<ChatMessage> messages;
-  final bool isTyping; // UI indicator that AI is processing
+  final bool isTyping;
 
   const ChatLoaded({this.messages = const [], this.isTyping = false});
 
   @override
   List<Object> get props => [messages, isTyping];
-  
+
   ChatLoaded copyWith({
-      List<ChatMessage>? messages,
-      bool? isTyping,
+    List<ChatMessage>? messages,
+    bool? isTyping,
   }) {
-      return ChatLoaded(
-          messages: messages ?? this.messages,
-          isTyping: isTyping ?? this.isTyping,
-      );
+    return ChatLoaded(
+      messages: messages ?? this.messages,
+      isTyping: isTyping ?? this.isTyping,
+    );
   }
 }
 

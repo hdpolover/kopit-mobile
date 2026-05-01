@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import '../../domain/entities/clipboard_item.dart';
 import '../../domain/usecases/add_clipboard_item.dart' as usecase;
 import '../../domain/usecases/delete_all_clipboard_items.dart' as usecase;
 import '../../domain/usecases/delete_clipboard_item.dart' as usecase;
@@ -13,20 +12,6 @@ import '../../domain/usecases/increment_copy_count.dart' as usecase;
 import '../../../../core/usecases/usecase.dart';
 import 'clipboard_event.dart';
 import 'clipboard_state.dart';
-
-class _ClipboardUpdated extends ClipboardEvent {
-  final List<ClipboardItem> items;
-  const _ClipboardUpdated(this.items);
-  @override
-  List<Object> get props => [items];
-}
-
-class _ClipboardErrorEvent extends ClipboardEvent {
-  final String message;
-  const _ClipboardErrorEvent(this.message);
-  @override
-  List<Object> get props => [message];
-}
 
 @injectable
 class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
@@ -65,8 +50,8 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     on<SearchClipboardItems>(_onSearchClipboardItems);
     on<SortClipboardItems>(_onSortClipboardItems);
     on<ClearAllClipboardItems>(_onClearAllClipboardItems);
-    on<_ClipboardUpdated>(_onClipboardUpdated);
-    on<_ClipboardErrorEvent>(
+    on<ClipboardStreamUpdated>(_onClipboardStreamUpdated);
+    on<ClipboardStreamErrored>(
       (event, emit) => emit(ClipboardError(event.message)),
     );
   }
@@ -77,13 +62,13 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
       limit: _currentLimit,
       sortOrder: _currentSortOrder,
     ).listen(
-      (items) => add(_ClipboardUpdated(items)),
-      onError: (error) => add(_ClipboardErrorEvent(error.toString())),
+      (items) => add(ClipboardStreamUpdated(items)),
+      onError: (error) => add(ClipboardStreamErrored(error.toString())),
     );
   }
 
-  void _onClipboardUpdated(
-    _ClipboardUpdated event,
+  void _onClipboardStreamUpdated(
+    ClipboardStreamUpdated event,
     Emitter<ClipboardState> emit,
   ) {
     final hasMore =

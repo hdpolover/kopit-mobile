@@ -1,16 +1,19 @@
 import 'package:equatable/equatable.dart';
 import 'package:kopit/core/enums/sort_order.dart';
+import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
 
 export 'package:kopit/core/enums/sort_order.dart';
 
-abstract class ClipboardEvent extends Equatable {
+sealed class ClipboardEvent extends Equatable {
   const ClipboardEvent();
 
   @override
   List<Object> get props => [];
 }
 
-class LoadClipboardItems extends ClipboardEvent {}
+class LoadClipboardItems extends ClipboardEvent {
+  const LoadClipboardItems();
+}
 
 class AddClipboardItem extends ClipboardEvent {
   final String content;
@@ -57,9 +60,13 @@ class SearchClipboardItems extends ClipboardEvent {
   List<Object> get props => [query];
 }
 
-class ClearAllClipboardItems extends ClipboardEvent {}
+class ClearAllClipboardItems extends ClipboardEvent {
+  const ClearAllClipboardItems();
+}
 
-class LoadMoreClipboardItems extends ClipboardEvent {}
+class LoadMoreClipboardItems extends ClipboardEvent {
+  const LoadMoreClipboardItems();
+}
 
 class SortClipboardItems extends ClipboardEvent {
   final SortOrder order;
@@ -68,4 +75,23 @@ class SortClipboardItems extends ClipboardEvent {
 
   @override
   List<Object> get props => [order];
+}
+
+// Internal stream-callback events dispatched by ClipboardBloc only.
+class ClipboardStreamUpdated extends ClipboardEvent {
+  final List<ClipboardItem> items;
+
+  const ClipboardStreamUpdated(this.items);
+
+  @override
+  List<Object> get props => [items];
+}
+
+class ClipboardStreamErrored extends ClipboardEvent {
+  final String message;
+
+  const ClipboardStreamErrored(this.message);
+
+  @override
+  List<Object> get props => [message];
 }

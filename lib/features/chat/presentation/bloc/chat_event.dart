@@ -1,13 +1,15 @@
 import 'package:equatable/equatable.dart';
 
-abstract class ChatEvent extends Equatable {
+sealed class ChatEvent extends Equatable {
   const ChatEvent();
 
   @override
   List<Object> get props => [];
 }
 
-class LoadChatHistory extends ChatEvent {}
+class LoadChatHistory extends ChatEvent {
+  const LoadChatHistory();
+}
 
 class SendMessage extends ChatEvent {
   final String message;
@@ -27,4 +29,6 @@ class CopyClipFromChat extends ChatEvent {
   List<Object> get props => [clipId];
 }
 
-class ClearChatHistory extends ChatEvent {}
+class ClearChatHistory extends ChatEvent {
+  const ClearChatHistory();
+}
