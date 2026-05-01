@@ -45,7 +45,7 @@ class ChatPage extends StatelessWidget {
     }
 
     return BlocProvider(
-      create: (_) => getIt<ChatBloc>()..add(LoadChatHistory()),
+      create: (_) => getIt<ChatBloc>()..add(const LoadChatHistory()),
       child: const _ChatView(),
     );
   }
@@ -96,7 +96,7 @@ class _ChatViewState extends State<_ChatView> {
           IconButton(
             icon: const Icon(Icons.delete_outline),
             onPressed: () {
-               context.read<ChatBloc>().add(ClearChatHistory());
+               context.read<ChatBloc>().add(const ClearChatHistory());
             },
           )
         ],
@@ -116,33 +116,31 @@ class _ChatViewState extends State<_ChatView> {
                 }
               },
               builder: (context, state) {
-                if (state is ChatInitial || state is ChatLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (state is ChatError) {
-                  return Center(child: Text('Error: ${state.message}'));
-                } else if (state is ChatLoaded) {
-                  if (state.messages.isEmpty) {
-                     return const Center(
+                return switch (state) {
+                  ChatInitial() || ChatLoading() =>
+                    const Center(child: CircularProgressIndicator()),
+                  ChatError() =>
+                    Center(child: Text('Error: ${state.message}')),
+                  ChatLoaded() when state.messages.isEmpty =>
+                    const Center(
                       child: Text(
                         'Ask me to find or summarize your clips!',
                         style: TextStyle(color: Colors.grey),
                       ),
-                    );
-                  }
-                  return ListView.builder(
+                    ),
+                  ChatLoaded() => ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.only(bottom: 16),
                     itemCount: state.messages.length + (state.isTyping ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index >= state.messages.length) {
-                         return const TypingIndicator();
+                        return const TypingIndicator();
                       }
                       final msg = state.messages[index];
                       return ChatMessageBubble(message: msg);
                     },
-                  );
-                }
-                return const SizedBox.shrink();
+                  ),
+                };
               },
             ),
           ),
@@ -166,10 +164,7 @@ class _ChatViewState extends State<_ChatView> {
                 const SizedBox(width: 8),
                 BlocBuilder<ChatBloc, ChatState>(
                   builder: (context, state) {
-                    bool isLoading = false;
-                    if (state is ChatLoaded && state.isTyping) {
-                      isLoading = true;
-                    }
+                    final isLoading = state is ChatLoaded && state.isTyping;
                     return IconButton.filled(
                       onPressed: isLoading ? null : () => _sendMessage(context),
                       icon: isLoading 

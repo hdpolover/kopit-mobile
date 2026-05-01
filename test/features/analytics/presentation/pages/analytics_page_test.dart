@@ -7,7 +7,6 @@ import 'package:kopit/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:kopit/features/analytics/presentation/bloc/analytics_event.dart';
 import 'package:kopit/features/analytics/presentation/bloc/analytics_state.dart';
 import 'package:kopit/features/analytics/presentation/pages/analytics_page.dart';
-import 'package:mockito/mockito.dart';
 
 class MockAnalyticsBloc extends MockBloc<AnalyticsEvent, AnalyticsState> implements AnalyticsBloc {}
 

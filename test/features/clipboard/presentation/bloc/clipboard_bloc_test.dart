@@ -1,6 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:kopit/core/usecases/usecase.dart';
 import 'package:kopit/core/error/failures.dart';
 import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/add_clipboard_item.dart';

@@ -13,7 +13,6 @@ import 'package:kopit/core/utils/share_intent_handler.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
 import 'package:kopit/features/settings/presentation/bloc/settings_bloc.dart'; // Import SettingsBloc
-import 'package:kopit/features/settings/presentation/bloc/settings_event.dart'; // Import SettingsEvent
 import 'package:kopit/features/settings/presentation/bloc/settings_state.dart'; // Import SettingsState
 import 'package:kopit/features/settings/presentation/bloc/theme_bloc.dart'; // Import ThemeBloc
 import 'package:kopit/features/settings/presentation/bloc/theme_state.dart';

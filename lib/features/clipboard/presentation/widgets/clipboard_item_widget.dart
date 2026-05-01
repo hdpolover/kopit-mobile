@@ -286,20 +286,6 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
     }
   }
 
-  String _getSmartActionLabel(String type) {
-    switch (type) {
-      case 'url':
-        return 'Open Link';
-      case 'email':
-        return 'Send Email';
-      case 'phone':
-        return 'Call';
-      case 'address':
-        return 'Open Maps';
-      default:
-        return 'Open';
-    }
-  }
 
   Future<void> _performSmartAction(BuildContext context) async {
     final String content = widget.item.content.trim();

@@ -14,7 +14,7 @@ class AnalyticsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<AnalyticsBloc>()..add(LoadAnalytics()),
+      create: (_) => getIt<AnalyticsBloc>()..add(const LoadAnalytics()),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Analytics'),
@@ -23,10 +23,10 @@ class AnalyticsPage extends StatelessWidget {
         ),
         body: BlocBuilder<AnalyticsBloc, AnalyticsState>(
           builder: (context, state) {
-            if (state is AnalyticsLoading) {
-              return const Center(child: CircularProgressIndicator());
-            } else if (state is AnalyticsError) {
-              return Center(
+            return switch (state) {
+              AnalyticsInitial() || AnalyticsLoading() =>
+                const Center(child: CircularProgressIndicator()),
+              AnalyticsError() => Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -35,11 +35,9 @@ class AnalyticsPage extends StatelessWidget {
                     Text("Error: ${state.message}"),
                   ],
                 ),
-              );
-            } else if (state is AnalyticsLoaded) {
-              return _buildDashboard(context, state.overview);
-            }
-            return const SizedBox.shrink();
+              ),
+              AnalyticsLoaded() => _buildDashboard(context, state.overview),
+            };
           },
         ),
       ),

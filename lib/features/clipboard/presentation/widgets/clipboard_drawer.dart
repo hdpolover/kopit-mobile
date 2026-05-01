@@ -3,11 +3,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../core/config/env_config.dart';
-import '../../../../core/extensions/context_extensions.dart';
-
 class ClipboardDrawer extends StatelessWidget {
   const ClipboardDrawer({super.key});
 

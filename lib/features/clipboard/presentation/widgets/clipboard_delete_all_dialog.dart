@@ -75,13 +75,13 @@ class ClipboardDeleteAllDialog {
                       // If the ClipboardBloc is NOT Global, we can't access it easily from Settings.
                       
                       try {
-                        context.read<ClipboardBloc>().add(ClearAllClipboardItems());
+                        context.read<ClipboardBloc>().add(const ClearAllClipboardItems());
                       } catch (e) {
                          // Fallback mechanism:
                          // Ideally we should have a GlobalProvider for ClipboardBloc if it needs to be accessed globally.
                          // But for now, let's assume we can grab it via GetIt if it was registered as Singleton
                          // OR we rely on the caller to provide context.
-                         getIt<ClipboardBloc>().add(ClearAllClipboardItems());
+                         getIt<ClipboardBloc>().add(const ClearAllClipboardItems());
                       }
                       
                       Navigator.pop(bottomSheetContext);
