@@ -1,7 +1,12 @@
 import '../entities/clipboard_item.dart';
+import 'package:kopit/core/enums/sort_order.dart';
 
 abstract class ClipboardRepository {
-  Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0});
+  Stream<List<ClipboardItem>> getClipboardItems({
+    int? limit,
+    int offset = 0,
+    SortOrder sortOrder = SortOrder.newest,
+  });
   Future<int> getTotalCount();
   Future<void> addClipboardItem(
     String content, {
@@ -17,4 +22,5 @@ abstract class ClipboardRepository {
   Future<void> deleteClipsOlderThan(DateTime date);
   Future<void> performMaintenance();
   Future<ClipboardItem?> getClipboardItem(int id);
+  Future<void> incrementCopyCount(int id);
 }

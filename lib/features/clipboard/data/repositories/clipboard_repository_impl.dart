@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
+import 'package:kopit/core/enums/sort_order.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/database/app_database.dart';
@@ -19,14 +20,26 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   ClipboardRepositoryImpl(this._db, this._classificationService, this._geminiService, this._prefs);
 
   @override
-  Stream<List<ClipboardItem>> getClipboardItems({int? limit, int offset = 0}) {
+  Stream<List<ClipboardItem>> getClipboardItems({
+    int? limit,
+    int offset = 0,
+    SortOrder sortOrder = SortOrder.newest,
+  }) {
     final query = _db.select(_db.clipboardClips)
       ..orderBy([
         (t) => OrderingTerm(expression: t.isPinned, mode: OrderingMode.desc),
-        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+        (t) {
+          switch (sortOrder) {
+            case SortOrder.oldest:
+              return OrderingTerm(expression: t.createdAt, mode: OrderingMode.asc);
+            case SortOrder.alphabetical:
+              return OrderingTerm(expression: t.content, mode: OrderingMode.asc);
+            case SortOrder.newest:
+              return OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc);
+          }
+        },
       ]);
 
-    // Apply pagination if limit is specified
     if (limit != null) {
       query.limit(limit, offset: offset);
     }
@@ -287,6 +300,14 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
       isSensitive: row.isSensitive ?? false,
       summary: row.summary,
       copyCount: row.copyCount ?? 0,
+    );
+  }
+
+  @override
+  Future<void> incrementCopyCount(int id) async {
+    await _db.customStatement(
+      'UPDATE clipboard_clips SET copy_count = copy_count + 1 WHERE id = ?',
+      [id],
     );
   }
 }

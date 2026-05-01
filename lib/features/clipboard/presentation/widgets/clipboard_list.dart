@@ -96,6 +96,7 @@ class ClipboardList extends StatelessWidget {
 
   void _handleCopy(BuildContext context, ClipboardItem item) {
     getIt<ClipboardWatcherService>().copyToClipboard(item.content);
+    context.read<ClipboardBloc>().add(CopyClipboardItem(item.id));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Copied to clipboard'),

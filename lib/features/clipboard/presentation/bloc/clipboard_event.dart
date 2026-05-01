@@ -1,4 +1,7 @@
 import 'package:equatable/equatable.dart';
+import 'package:kopit/core/enums/sort_order.dart';
+
+export 'package:kopit/core/enums/sort_order.dart';
 
 abstract class ClipboardEvent extends Equatable {
   const ClipboardEvent();
@@ -36,6 +39,15 @@ class TogglePinItem extends ClipboardEvent {
   List<Object> get props => [id];
 }
 
+class CopyClipboardItem extends ClipboardEvent {
+  final int id;
+
+  const CopyClipboardItem(this.id);
+
+  @override
+  List<Object> get props => [id];
+}
+
 class SearchClipboardItems extends ClipboardEvent {
   final String query;
 
@@ -48,8 +60,6 @@ class SearchClipboardItems extends ClipboardEvent {
 class ClearAllClipboardItems extends ClipboardEvent {}
 
 class LoadMoreClipboardItems extends ClipboardEvent {}
-
-enum SortOrder { newest, oldest, alphabetical }
 
 class SortClipboardItems extends ClipboardEvent {
   final SortOrder order;
