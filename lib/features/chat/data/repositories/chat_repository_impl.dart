@@ -24,6 +24,7 @@ class ChatRepositoryImpl implements ChatRepository {
     _currentSessionId = await _db.into(_db.chatSessions).insert(
           ChatSessionsCompanion.insert(
             title: const Value('New Chat'),
+            createdAt: Value(DateTime.now()),
           ),
         );
     await _cleanupOldSessions();

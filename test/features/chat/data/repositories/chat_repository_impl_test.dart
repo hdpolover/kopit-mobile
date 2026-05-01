@@ -29,23 +29,12 @@ void main() {
     await db.close();
   });
 
-  // Drift maps `chat_sessions.created_at` as Unix integer, but the SQL schema
-  // uses `DEFAULT CURRENT_TIMESTAMP` which writes an ISO text value. Selecting
-  // through Drift's typed query API triggers a FormatException when reading
-  // that text default. To assert session counts we use a raw count query that
-  // bypasses the column mapper.
-  Future<int> countSessions() async {
-    final row = await db.customSelect(
-      'SELECT COUNT(*) AS c FROM chat_sessions',
-    ).getSingle();
-    return row.read<int>('c');
-  }
-
   group('startNewSession', () {
     test('creates a new session row in chat_sessions', () async {
       await sut.startNewSession();
 
-      expect(await countSessions(), 1);
+      final sessions = await db.select(db.chatSessions).get();
+      expect(sessions.length, 1);
     });
 
     test('caps sessions at 10 when called more than 10 times', () async {
@@ -53,7 +42,8 @@ void main() {
         await sut.startNewSession();
       }
 
-      expect(await countSessions(), lessThanOrEqualTo(10));
+      final sessions = await db.select(db.chatSessions).get();
+      expect(sessions.length, lessThanOrEqualTo(10));
     });
   });
 
