@@ -29,7 +29,7 @@ class ClipboardList extends StatelessWidget {
           if (index == items.length) {
             if (!isLoadingMore) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                 context.read<ClipboardBloc>().add(LoadMoreClipboardItems());
+                 context.read<ClipboardBloc>().add(const LoadMoreClipboardItems());
               });
             }
             return const Padding(

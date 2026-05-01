@@ -40,7 +40,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     this._deleteAllClipboardItems,
     this._performMaintenance,
     this._incrementCopyCount,
-  ) : super(ClipboardLoading()) {
+  ) : super(const ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
     on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
     on<AddClipboardItem>(_onAddClipboardItem);
@@ -87,7 +87,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     LoadClipboardItems event,
     Emitter<ClipboardState> emit,
   ) {
-    emit(ClipboardLoading());
+    emit(const ClipboardLoading());
     _performMaintenance(NoParams());
     _currentLimit = _initialLimit;
     _currentSortOrder = SortOrder.newest;
@@ -155,12 +155,12 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     Emitter<ClipboardState> emit,
   ) async {
     if (event.query.trim().isEmpty) {
-      add(LoadClipboardItems());
+      add(const LoadClipboardItems());
       return;
     }
 
     _clipboardSubscription?.cancel();
-    emit(ClipboardLoading());
+    emit(const ClipboardLoading());
 
     final result = await _searchClipboardItems(event.query);
     result.fold(

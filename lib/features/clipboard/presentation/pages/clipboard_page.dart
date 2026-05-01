@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/config/env_config.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/utils/share_intent_handler.dart';
 import '../../../../core/utils/clipboard_watcher_service.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loader.dart';
-import '../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/clipboard_bloc.dart';
 import '../bloc/clipboard_event.dart';
 import '../bloc/clipboard_state.dart';
-import '../widgets/clipboard_actions_menu.dart';
-import '../widgets/clipboard_delete_all_dialog.dart';
 import '../widgets/clipboard_drawer.dart';
 import '../widgets/clipboard_empty_view.dart';
 import '../widgets/clipboard_list.dart';
@@ -76,7 +71,7 @@ class _ClipboardViewState extends State<ClipboardView> {
 
           return RefreshIndicator(
             onRefresh: () async {
-              context.read<ClipboardBloc>().add(LoadClipboardItems());
+              context.read<ClipboardBloc>().add(const LoadClipboardItems());
             },
             edgeOffset: topPadding + toolbarHeight,
             child: CustomScrollView(
@@ -107,30 +102,29 @@ class _ClipboardViewState extends State<ClipboardView> {
                      const SizedBox(width: 8), // Right padding for actions
                   ],
                 ),
-                if (state is ClipboardLoading)
-                  const SliverFillRemaining(child: Center(child: AppLoader()))
-                else if (state is ClipboardLoaded)
-                  if (state.items.isEmpty)
-                    SliverFillRemaining(child: ClipboardEmptyView(isSearchResult: state.isSearchResult))
-                  else
-                    ClipboardList(
+                switch (state) {
+                  ClipboardLoading() =>
+                    const SliverFillRemaining(child: Center(child: AppLoader())),
+                  ClipboardLoaded() when state.items.isEmpty =>
+                    SliverFillRemaining(
+                      child: ClipboardEmptyView(isSearchResult: state.isSearchResult),
+                    ),
+                  ClipboardLoaded() => ClipboardList(
                       items: state.items,
                       hasMore: state.hasMore,
                       isLoadingMore: state.isLoadingMore,
-                    )
-                else if (state is ClipboardError)
-                  SliverFillRemaining(
-                    child: Center(
-                      child: AppErrorView(
-                        message: state.message,
-                        onRetry: () {
-                          context.read<ClipboardBloc>().add(
-                            LoadClipboardItems(),
-                          );
-                        },
+                    ),
+                  ClipboardError() => SliverFillRemaining(
+                      child: Center(
+                        child: AppErrorView(
+                          message: state.message,
+                          onRetry: () => context
+                              .read<ClipboardBloc>()
+                              .add(const LoadClipboardItems()),
+                        ),
                       ),
                     ),
-                  ),
+                },
               ],
             ),
           );

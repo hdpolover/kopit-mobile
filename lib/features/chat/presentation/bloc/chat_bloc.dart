@@ -12,7 +12,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatRepository _chatRepository;
   final ClipboardRepository _clipboardRepository;
 
-  ChatBloc(this._chatRepository, this._clipboardRepository) : super(ChatInitial()) {
+  ChatBloc(this._chatRepository, this._clipboardRepository) : super(const ChatInitial()) {
     on<LoadChatHistory>(_onLoadChatHistory);
     on<SendMessage>(_onSendMessage);
     on<ClearChatHistory>(_onClearChatHistory);
@@ -36,7 +36,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     LoadChatHistory event,
     Emitter<ChatState> emit,
   ) async {
-    emit(ChatLoading());
+    emit(const ChatLoading());
     // Start a new session every time the user enters the chat
     await _chatRepository.startNewSession();
     // Then ensure welcome message exists for this new session

@@ -168,7 +168,6 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     }
 
     // Auto-Summarize for long text
-    String? finalSummary;
     final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
     final bool shouldSummarize = trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive && isAiEnabled;
 

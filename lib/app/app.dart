@@ -19,7 +19,7 @@ class ClipboardManagerApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => getIt<ThemeBloc>()),
-        BlocProvider(create: (_) => getIt<SettingsBloc>()..add(LoadSettings())),
+        BlocProvider(create: (_) => getIt<SettingsBloc>()..add(const LoadSettings())),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {

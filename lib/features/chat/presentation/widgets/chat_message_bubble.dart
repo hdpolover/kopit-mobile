@@ -3,9 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../domain/entities/chat_message.dart';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../bloc/chat_bloc.dart';
-import '../bloc/chat_event.dart';
 import 'chat_references_sheet.dart';
 
 class ChatMessageBubble extends StatelessWidget {

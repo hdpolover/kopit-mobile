@@ -2,7 +2,6 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/database/app_database.dart';
 import '../../domain/entities/analytics_data.dart';
 import '../../domain/repositories/analytics_repository.dart';
-import 'package:drift/drift.dart';
 
 @LazySingleton(as: AnalyticsRepository)
 class AnalyticsRepositoryImpl implements AnalyticsRepository {

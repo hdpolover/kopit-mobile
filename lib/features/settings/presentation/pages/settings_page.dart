@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/di/injection.dart';
-import '../../../clipboard/presentation/bloc/clipboard_bloc.dart';
 import '../../../clipboard/presentation/widgets/clipboard_delete_all_dialog.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';

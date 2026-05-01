@@ -24,26 +24,51 @@
     - [x] Unit Tests: `ClipboardRepository`.
     - [x] Widget Tests: `ClipboardPage` / `ClipboardItemWidget`.
 
-## ⌨️ Phase 2: Quick Switcher (The IME Service)
-- [ ] **Android Native (Kotlin)**
-    - [ ] Create `ClipboardInputMethodService` class.
-    - [ ] Add `BIND_INPUT_METHOD` permission in Manifest.
-    - [ ] Define `method_config.xml`.
-- [ ] **Flutter Integration**
-    - [ ] Set up `MethodChannel` for communication.
-    - [ ] Implement "Insert Clip" logic (sending text from Flutter to Android IME).
-- [ ] **Keyboard UI**
-    - [ ] Design Custom Keyboard View in Flutter (or Native View if needed).
-    - [ ] Display Clipboard History in Keyboard.
+## 🧠 Phase 2: AI & Analytics Integration
+- [x] **Planning & Data**
+    - [x] Create Detailed AI Integration Plan (`AI_INTEGRATION_PLAN.md`).
+    - [x] Schema Update: Add `type`, `is_sensitive`, `summary` to `clipboard_clips` table.
+    - [x] Schema Update: Create `clipboard_usage_logs` table.
+    - [x] Schema Update: Create `clipboard_extracted_entities` table.
+    - [x] Schema Update: Create `chat_messages` table for RAG.
+- [x] **Smart Classification (On-Device)**
+    - [x] Integrate `google_mlkit_entity_extraction`.
+    - [x] Implement `ClassificationService`.
+    - [x] Auto-tag clips (URL, Email, Phone, Code, Crypto).
+- [x] **Analytics Dashboard**
+    - [x] Create `AnalyticsService` (Usage stats & Charts).
+    - [x] Build `AnalyticsPage` (Charts/Graphs).
+- [x] **RAG Chat Assistant**
+    - [x] Implement Retrieval (FTS5 based).
+    - [x] Integrate Gemini API (via `google_generative_ai`).
+    - [x] Build Chat UI (Repository, BLoC, Page).
 
-## ☁️ Phase 3: Smart Features & Cloud Sync
+## ⌨️ Phase 3: Quick Switcher (The IME Service)
+- [x] **Android Native (Kotlin)**
+    - [x] Create `ClipboardInputMethodService` class.
+    - [x] Add `BIND_INPUT_METHOD` permission in Manifest.
+    - [x] Define `method_config.xml`.
+- [x] **Flutter Integration**
+    - [x] Set up `MethodChannel` for communication.
+    - [x] Implement "Insert Clip" logic (sending text from Flutter to Android IME).
+- [x] **Keyboard UI**
+    - [x] Create `main_keyboard.dart` entry point.
+    - [x] Design Custom Keyboard View in Flutter (`KeyboardPage`).
+    - [x] Display Clipboard History in Keyboard (reusing `ClipboardBloc`).
+
+## ☁️ Phase 4: Smart Features & Cloud Sync
 - [ ] **Cloud Sync**
     - [ ] Set up Firebase/Supabase.
     - [ ] Implement Auth (Google Sign-In).
     - [ ] Sync Logic (Upload/Download clips).
-- [ ] **Smart Actions**
-    - [ ] Detect URL/Email/Phone in clips.
-    - [ ] Add Action Buttons to UI.
+- [x] **Smart Actions & Summarization**
+    - [x] Detect URL/Email/Phone in clips.
+    - [x] Add Action Buttons to UI (Open URL, Call, etc.).
+    - [x] Integrate Gemini Summarization for long clips.
+- [x] **App Settings**
+    - [x] Create Settings Page (Toggle AI, Watcher, Auto-Delete).
+    - [x] Implement Logic for Auto-Deletion of old clips.
+    - [x] Implement Logic for pausing/resuming Clipboard Watcher.
 
 ## 💰 Monetization
 - [ ] **AdMob Integration**

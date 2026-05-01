@@ -1,5 +1,4 @@
 import 'package:google_mlkit_entity_extraction/google_mlkit_entity_extraction.dart';
-import 'package:google_mlkit_commons/google_mlkit_commons.dart'; // Import for EntityModelManager
 import 'package:injectable/injectable.dart';
 import '../enums/clip_type.dart';
 
