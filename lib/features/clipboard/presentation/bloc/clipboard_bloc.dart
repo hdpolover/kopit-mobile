@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:kopit/core/enums/sort_order.dart';
 import '../../domain/entities/clipboard_item.dart';
 import '../../domain/usecases/add_clipboard_item.dart' as usecase;
 import '../../domain/usecases/delete_all_clipboard_items.dart' as usecase;
