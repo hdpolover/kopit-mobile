@@ -168,7 +168,7 @@ ${AiConstants.systemInstruction}
 
         aiResponseText = await _geminiService.generateContent(prompt);
 
-      } catch (e) {
+      } on Exception catch (e) {
         aiResponseText = "Error communicating with AI: $e";
       }
 
