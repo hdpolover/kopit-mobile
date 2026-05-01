@@ -25,6 +25,18 @@ class ChatRepositoryImpl implements ChatRepository {
             title: const Value('New Chat'),
           ),
         );
+    await _cleanupOldSessions();
+  }
+
+  Future<void> _cleanupOldSessions() async {
+    await _db.customStatement('''
+      DELETE FROM chat_sessions
+      WHERE id NOT IN (
+        SELECT id FROM chat_sessions
+        ORDER BY created_at DESC
+        LIMIT 10
+      )
+    ''');
   }
 
   @override
