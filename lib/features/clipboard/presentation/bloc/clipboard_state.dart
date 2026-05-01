@@ -1,14 +1,16 @@
 import 'package:equatable/equatable.dart';
-import '../../domain/entities/clipboard_item.dart';
+import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
 
-abstract class ClipboardState extends Equatable {
+sealed class ClipboardState extends Equatable {
   const ClipboardState();
 
   @override
   List<Object> get props => [];
 }
 
-class ClipboardLoading extends ClipboardState {}
+class ClipboardLoading extends ClipboardState {
+  const ClipboardLoading();
+}
 
 class ClipboardLoaded extends ClipboardState {
   final List<ClipboardItem> items;

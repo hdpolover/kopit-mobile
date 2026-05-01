@@ -25,13 +25,15 @@ import 'package:mockito/mockito.dart';
 
 import 'widget_test.mocks.dart';
 
-@GenerateMocks([
-  ClipboardBloc,
-  ShareIntentHandler,
-  ClipboardWatcherService,
-  ThemeBloc, // Generate mock for ThemeBloc
-  SettingsBloc, // Generate mock for SettingsBloc
-])
+@GenerateMocks(
+  [ShareIntentHandler, ClipboardWatcherService, ThemeBloc, SettingsBloc],
+  customMocks: [
+    MockSpec<ClipboardBloc>(
+      fallbackGenerators: {#state: fallbackClipboardState},
+    ),
+  ],
+)
+ClipboardState fallbackClipboardState() => const ClipboardLoading();
 void main() {
   late MockClipboardBloc mockClipboardBloc;
   late MockShareIntentHandler mockShareIntentHandler;
