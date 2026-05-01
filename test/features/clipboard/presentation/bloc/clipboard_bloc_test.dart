@@ -154,5 +154,20 @@ void main() {
       verify(mockSearchClipboardItems.call('Test')).called(1);
     },
   );
+
+  group('CopyClipboardItem', () {
+    blocTest<ClipboardBloc, ClipboardState>(
+      'calls incrementCopyCount on repository when item is copied',
+      build: () {
+        when(mockClipboardRepository.incrementCopyCount(1))
+            .thenAnswer((_) async {});
+        return clipboardBloc;
+      },
+      act: (bloc) => bloc.add(const clipboard_events.CopyClipboardItem(1)),
+      verify: (_) {
+        verify(mockClipboardRepository.incrementCopyCount(1)).called(1);
+      },
+    );
+  });
 }
 
