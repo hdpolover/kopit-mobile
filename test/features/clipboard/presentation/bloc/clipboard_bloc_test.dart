@@ -10,6 +10,8 @@ import 'package:kopit/features/clipboard/domain/usecases/increment_copy_count.da
 import 'package:kopit/features/clipboard/domain/usecases/perform_maintenance.dart';
 import 'package:kopit/features/clipboard/domain/usecases/search_clipboard_items.dart';
 import 'package:kopit/features/clipboard/domain/usecases/toggle_pin_item.dart';
+import 'package:kopit/features/clipboard/domain/usecases/update_clipboard_item.dart';
+import 'package:kopit/features/clipboard/domain/usecases/get_distinct_types.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_event.dart' as clipboard_events;
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
@@ -28,6 +30,8 @@ import 'clipboard_bloc_test.mocks.dart';
   DeleteAllClipboardItems,
   PerformMaintenance,
   IncrementCopyCount,
+  UpdateClipboardItem,
+  GetDistinctTypes,
 ])
 void main() {
   late ClipboardBloc clipboardBloc;
@@ -39,6 +43,8 @@ void main() {
   late MockDeleteAllClipboardItems mockDeleteAllClipboardItems;
   late MockPerformMaintenance mockPerformMaintenance;
   late MockIncrementCopyCount mockIncrementCopyCount;
+  late MockUpdateClipboardItem mockUpdateClipboardItem;
+  late MockGetDistinctTypes mockGetDistinctTypes;
 
   setUp(() {
     provideDummy<Either<Failure, void>>(const Right(null));
@@ -52,8 +58,13 @@ void main() {
     mockDeleteAllClipboardItems = MockDeleteAllClipboardItems();
     mockPerformMaintenance = MockPerformMaintenance();
     mockIncrementCopyCount = MockIncrementCopyCount();
+    mockUpdateClipboardItem = MockUpdateClipboardItem();
+    mockGetDistinctTypes = MockGetDistinctTypes();
 
     when(mockPerformMaintenance(any)).thenAnswer((_) async => const Right(null));
+    when(mockGetDistinctTypes()).thenAnswer((_) async => <String>[]);
+    when(mockUpdateClipboardItem(any))
+        .thenAnswer((_) async => const Right(null));
 
     clipboardBloc = ClipboardBloc(
       mockGetClipboardItems,
@@ -64,6 +75,8 @@ void main() {
       mockDeleteAllClipboardItems,
       mockPerformMaintenance,
       mockIncrementCopyCount,
+      mockUpdateClipboardItem,
+      mockGetDistinctTypes,
     );
   });
 
@@ -151,6 +164,56 @@ void main() {
     ],
     verify: (bloc) {
       verify(mockSearchClipboardItems.call('Test')).called(1);
+    },
+  );
+
+  blocTest<ClipboardBloc, ClipboardState>(
+    'calls UpdateClipboardItem usecase when EditClipboardItem is added',
+    build: () {
+      when(mockUpdateClipboardItem(any))
+          .thenAnswer((_) async => const Right(null));
+      return clipboardBloc;
+    },
+    act: (bloc) =>
+        bloc.add(const clipboard_events.EditClipboardItem(1, 'Edited')),
+    verify: (bloc) {
+      final captured =
+          verify(mockUpdateClipboardItem(captureAny)).captured.single
+              as EditClipParams;
+      expect(captured.id, 1);
+      expect(captured.content, 'Edited');
+    },
+  );
+
+  blocTest<ClipboardBloc, ClipboardState>(
+    'streams items filtered by type when FilterClipboardItems is added',
+    build: () {
+      when(mockGetDistinctTypes()).thenAnswer((_) async => ['text', 'url']);
+      when(
+        mockGetClipboardItems.call(
+          limit: anyNamed('limit'),
+          sortOrder: anyNamed('sortOrder'),
+          typeFilter: anyNamed('typeFilter'),
+        ),
+      ).thenAnswer((_) => Stream.value(tClipboardList));
+      return clipboardBloc;
+    },
+    act: (bloc) => bloc.add(const clipboard_events.FilterClipboardItems('url')),
+    expect: () => [
+      ClipboardLoaded(
+        tClipboardList,
+        currentFilter: 'url',
+        availableTypes: const ['text', 'url'],
+      ),
+    ],
+    verify: (bloc) {
+      verify(
+        mockGetClipboardItems.call(
+          limit: anyNamed('limit'),
+          sortOrder: anyNamed('sortOrder'),
+          typeFilter: 'url',
+        ),
+      ).called(1);
     },
   );
 

@@ -147,8 +147,60 @@ class ClipboardList extends StatelessWidget {
             clipboardBloc.add(TogglePinItem(item.id));
             Navigator.pop(bottomSheetContext);
           },
+          onEdit: () {
+            Navigator.pop(bottomSheetContext);
+            _showEditDialog(context, item, clipboardBloc);
+          },
         ),
       ),
     );
+  }
+
+  void _showEditDialog(
+    BuildContext context,
+    ClipboardItem item,
+    ClipboardBloc bloc,
+  ) {
+    final controller = TextEditingController(text: item.content);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit clip'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: null,
+            minLines: 3,
+            maxLength: 10000,
+            keyboardType: TextInputType.multiline,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: 'Clip content',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final text = controller.text.trim();
+                if (text.isEmpty) {
+                  Navigator.pop(dialogContext);
+                  return;
+                }
+                if (text != item.content) {
+                  bloc.add(EditClipboardItem(item.id, text));
+                }
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    ).then((_) => controller.dispose());
   }
 }

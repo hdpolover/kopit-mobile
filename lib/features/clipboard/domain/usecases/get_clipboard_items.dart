@@ -13,11 +13,13 @@ class GetClipboardItems {
     int? limit,
     int offset = 0,
     SortOrder sortOrder = SortOrder.newest,
+    String? typeFilter,
   }) {
     return _repository.getClipboardItems(
       limit: limit,
       offset: offset,
       sortOrder: sortOrder,
+      typeFilter: typeFilter,
     );
   }
 }

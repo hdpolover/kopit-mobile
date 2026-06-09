@@ -8,7 +8,7 @@ sealed class ClipboardEvent extends Equatable {
   const ClipboardEvent();
 
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
 class LoadClipboardItems extends ClipboardEvent {
@@ -31,6 +31,26 @@ class DeleteClipboardItem extends ClipboardEvent {
 
   @override
   List<Object> get props => [id];
+}
+
+class EditClipboardItem extends ClipboardEvent {
+  final int id;
+  final String content;
+
+  const EditClipboardItem(this.id, this.content);
+
+  @override
+  List<Object> get props => [id, content];
+}
+
+class FilterClipboardItems extends ClipboardEvent {
+  /// The clip type to filter by, or null for "All".
+  final String? type;
+
+  const FilterClipboardItems(this.type);
+
+  @override
+  List<Object?> get props => [type];
 }
 
 class TogglePinItem extends ClipboardEvent {

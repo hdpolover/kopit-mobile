@@ -5,7 +5,7 @@ sealed class ClipboardState extends Equatable {
   const ClipboardState();
 
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
 class ClipboardLoading extends ClipboardState {
@@ -19,12 +19,20 @@ class ClipboardLoaded extends ClipboardState {
   final bool isSearchResult;
   final bool isLoadingMore;
 
+  /// The active type filter, or null for "All".
+  final String? currentFilter;
+
+  /// Distinct clip types present in storage, for building filter chips.
+  final List<String> availableTypes;
+
   const ClipboardLoaded(
     this.items, {
     this.hasMore = false,
     this.currentLimit = 20,
     this.isSearchResult = false,
     this.isLoadingMore = false,
+    this.currentFilter,
+    this.availableTypes = const [],
   });
 
   ClipboardLoaded copyWith({
@@ -33,6 +41,8 @@ class ClipboardLoaded extends ClipboardState {
     int? currentLimit,
     bool? isSearchResult,
     bool? isLoadingMore,
+    String? currentFilter,
+    List<String>? availableTypes,
   }) {
     return ClipboardLoaded(
       items ?? this.items,
@@ -40,11 +50,21 @@ class ClipboardLoaded extends ClipboardState {
       currentLimit: currentLimit ?? this.currentLimit,
       isSearchResult: isSearchResult ?? this.isSearchResult,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      currentFilter: currentFilter ?? this.currentFilter,
+      availableTypes: availableTypes ?? this.availableTypes,
     );
   }
 
   @override
-  List<Object> get props => [items, hasMore, currentLimit, isSearchResult, isLoadingMore];
+  List<Object?> get props => [
+        items,
+        hasMore,
+        currentLimit,
+        isSearchResult,
+        isLoadingMore,
+        currentFilter,
+        availableTypes,
+      ];
 }
 
 class ClipboardError extends ClipboardState {

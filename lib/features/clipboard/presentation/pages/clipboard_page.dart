@@ -11,6 +11,7 @@ import '../bloc/clipboard_event.dart';
 import '../bloc/clipboard_state.dart';
 import '../widgets/clipboard_drawer.dart';
 import '../widgets/clipboard_empty_view.dart';
+import '../widgets/clipboard_filter_chips.dart';
 import '../widgets/clipboard_list.dart';
 import '../widgets/clipboard_search_field.dart';
 import '../widgets/clipboard_sort_menu.dart';
@@ -102,6 +103,13 @@ class _ClipboardViewState extends State<ClipboardView> {
                      const SizedBox(width: 8), // Right padding for actions
                   ],
                 ),
+                if (state is ClipboardLoaded && !state.isSearchResult)
+                  SliverToBoxAdapter(
+                    child: ClipboardFilterChips(
+                      availableTypes: state.availableTypes,
+                      currentFilter: state.currentFilter,
+                    ),
+                  ),
                 switch (state) {
                   ClipboardLoading() =>
                     const SliverFillRemaining(child: Center(child: AppLoader())),

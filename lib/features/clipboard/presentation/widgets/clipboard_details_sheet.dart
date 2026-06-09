@@ -8,6 +8,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onPinToggle;
   final VoidCallback onCopy;
+  final VoidCallback onEdit;
   final ScrollController? scrollController;
 
   const ClipboardDetailsSheet({
@@ -16,6 +17,7 @@ class ClipboardDetailsSheet extends StatelessWidget {
     required this.onDelete,
     required this.onPinToggle,
     required this.onCopy,
+    required this.onEdit,
     this.scrollController,
   });
 
@@ -62,6 +64,14 @@ class ClipboardDetailsSheet extends StatelessWidget {
                     color: context.colorScheme.onSurfaceVariant,
                   ),
                   tooltip: 'Copy',
+                ),
+                IconButton(
+                  onPressed: onEdit,
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                  tooltip: 'Edit',
                 ),
                 IconButton(
                   onPressed: onDelete,

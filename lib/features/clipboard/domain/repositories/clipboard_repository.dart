@@ -6,14 +6,17 @@ abstract class ClipboardRepository {
     int? limit,
     int offset = 0,
     SortOrder sortOrder = SortOrder.newest,
+    String? typeFilter,
   });
   Future<int> getTotalCount();
+  Future<List<String>> getDistinctTypes();
   Future<void> addClipboardItem(
     String content, {
     String? type,
     bool? isSensitive,
   });
   Future<void> deleteClipboardItem(int id);
+  Future<void> updateClipboardContent(int id, String content);
   Future<void> togglePin(int id);
   Future<void> deleteAllClipboardItems();
   Future<List<ClipboardItem>> searchClipboardItems(String query);

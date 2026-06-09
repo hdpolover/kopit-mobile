@@ -24,21 +24,27 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     int? limit,
     int offset = 0,
     SortOrder sortOrder = SortOrder.newest,
+    String? typeFilter,
   }) {
-    final query = _db.select(_db.clipboardClips)
-      ..orderBy([
-        (t) => OrderingTerm(expression: t.isPinned, mode: OrderingMode.desc),
-        (t) {
-          switch (sortOrder) {
-            case SortOrder.oldest:
-              return OrderingTerm(expression: t.createdAt, mode: OrderingMode.asc);
-            case SortOrder.alphabetical:
-              return OrderingTerm(expression: t.content, mode: OrderingMode.asc);
-            case SortOrder.newest:
-              return OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc);
-          }
-        },
-      ]);
+    final query = _db.select(_db.clipboardClips);
+
+    if (typeFilter != null && typeFilter.isNotEmpty) {
+      query.where((t) => t.type.equals(typeFilter));
+    }
+
+    query.orderBy([
+      (t) => OrderingTerm(expression: t.isPinned, mode: OrderingMode.desc),
+      (t) {
+        switch (sortOrder) {
+          case SortOrder.oldest:
+            return OrderingTerm(expression: t.createdAt, mode: OrderingMode.asc);
+          case SortOrder.alphabetical:
+            return OrderingTerm(expression: t.content, mode: OrderingMode.asc);
+          case SortOrder.newest:
+            return OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc);
+        }
+      },
+    ]);
 
     if (limit != null) {
       query.limit(limit, offset: offset);
@@ -72,6 +78,18 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
         )
         .getSingle();
     return result.read<int>('count');
+  }
+
+  @override
+  Future<List<String>> getDistinctTypes() async {
+    final rows = await _db
+        .customSelect(
+          "SELECT DISTINCT type FROM clipboard_clips "
+          "WHERE type IS NOT NULL AND type != '' ORDER BY type",
+          readsFrom: {_db.clipboardClips},
+        )
+        .get();
+    return rows.map((r) => r.read<String>('type')).toList();
   }
 
   @override
@@ -213,6 +231,66 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   @override
   Future<void> deleteClipboardItem(int id) async {
     await (_db.delete(_db.clipboardClips)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> updateClipboardContent(int id, String content) async {
+    final trimmed = content.trim();
+
+    // Validation mirrors addClipboardItem.
+    if (trimmed.isEmpty) return;
+    if (trimmed.length > 10000) {
+      throw Exception('Content exceeds maximum length (10,000 characters)');
+    }
+
+    // Re-classify so the type/sensitivity stay accurate for the new content.
+    final classification = await _classificationService.classify(trimmed);
+    final ClipType finalType = classification.type;
+    final bool finalIsSensitive = classification.isSensitive;
+
+    // The FTS index is kept in sync automatically by the UPDATE trigger.
+    // Clear the stale summary; it is regenerated below when applicable.
+    await (_db.update(_db.clipboardClips)..where((t) => t.id.equals(id))).write(
+      ClipboardClipsCompanion(
+        content: Value(trimmed),
+        type: Value(finalType.name.toLowerCase()),
+        isSensitive: Value(finalIsSensitive),
+        summary: const Value(null),
+      ),
+    );
+
+    // Replace extracted entities so they reflect the edited content.
+    await (_db.delete(_db.clipboardExtractedEntities)
+          ..where((t) => t.clipId.equals(id)))
+        .go();
+    for (final entity in classification.entities) {
+      await _db.into(_db.clipboardExtractedEntities).insert(
+            ClipboardExtractedEntitiesCompanion.insert(
+              clipId: id,
+              entityType: entity.type,
+              entityValue: entity.content,
+              startOffset: Value(entity.start),
+              endOffset: Value(entity.end),
+            ),
+          );
+    }
+
+    // Re-summarize long text asynchronously, same rules as on insert.
+    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
+    final bool shouldSummarize = trimmed.length > 500 &&
+        finalType == ClipType.text &&
+        !finalIsSensitive &&
+        isAiEnabled;
+    if (shouldSummarize) {
+      _geminiService.generateSummary(trimmed).then((summary) async {
+        if (summary != null && summary.isNotEmpty) {
+          await (_db.update(_db.clipboardClips)..where((t) => t.id.equals(id)))
+              .write(ClipboardClipsCompanion(summary: Value(summary)));
+        }
+      }).catchError((e) {
+        // Ignore summary errors.
+      });
+    }
   }
 
   @override

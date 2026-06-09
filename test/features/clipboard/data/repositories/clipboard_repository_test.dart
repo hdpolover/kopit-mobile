@@ -133,8 +133,62 @@ void main() {
 
     // Assert
     verify(mockGeminiService.generateSummary(any)).called(1);
-    
+
     final items = await repository.getClipboardItems().first;
     expect(items.first.summary, 'Summary');
+  });
+
+  test('should update clipboard content and reindex FTS search', () async {
+    await repository.addClipboardItem('Original');
+    var items = await repository.getClipboardItems().first;
+    final id = items.first.id;
+
+    await repository.updateClipboardContent(id, 'Edited Banana');
+
+    items = await repository.getClipboardItems().first;
+    expect(items.length, 1);
+    expect(items.first.content, 'Edited Banana');
+
+    // The UPDATE trigger keeps FTS in sync: searchable by the new content.
+    final results = await repository.searchClipboardItems('Banana');
+    expect(results.length, 1);
+    expect(results.first.id, id);
+  });
+
+  test('should ignore empty content on update', () async {
+    await repository.addClipboardItem('Keep me');
+    final id = (await repository.getClipboardItems().first).first.id;
+
+    await repository.updateClipboardContent(id, '   ');
+
+    final items = await repository.getClipboardItems().first;
+    expect(items.first.content, 'Keep me');
+  });
+
+  test('should filter clipboard items by type', () async {
+    when(mockClassificationService.classify('https://example.com')).thenAnswer(
+      (_) async => const ClassificationResult(type: ClipType.url),
+    );
+    await repository.addClipboardItem('https://example.com'); // -> url
+    await repository.addClipboardItem('plain note'); // -> text (default stub)
+
+    final urls = await repository.getClipboardItems(typeFilter: 'url').first;
+    expect(urls.length, 1);
+    expect(urls.first.type, 'url');
+
+    final all = await repository.getClipboardItems().first;
+    expect(all.length, 2);
+  });
+
+  test('should return distinct clip types', () async {
+    when(mockClassificationService.classify('https://a.com')).thenAnswer(
+      (_) async => const ClassificationResult(type: ClipType.url),
+    );
+    await repository.addClipboardItem('https://a.com'); // -> url
+    await repository.addClipboardItem('note one'); // -> text
+    await repository.addClipboardItem('note two'); // -> text
+
+    final types = await repository.getDistinctTypes();
+    expect(types.toSet(), {'text', 'url'});
   });
 }
