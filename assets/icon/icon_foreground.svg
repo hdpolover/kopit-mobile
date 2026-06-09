@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Transparent background: paired with adaptive_icon_background #00897B.
+       Glyph scaled into the Android adaptive safe zone so the mask never clips it. -->
+  <g transform="translate(512 512) scale(1.68) translate(-542 -493)">
+    <!-- Stacked card peeking behind -->
+    <rect x="372" y="236" width="400" height="470" rx="46" fill="#ffffff" fill-opacity="0.30"/>
+
+    <!-- Main clipboard board -->
+    <rect x="312" y="276" width="400" height="470" rx="46" fill="#ffffff"/>
+
+    <!-- Clip head -->
+    <rect x="452" y="240" width="120" height="74" rx="26" fill="#ffffff"/>
+    <rect x="480" y="258" width="64" height="30" rx="15" fill="#00897B"/>
+
+    <!-- Content lines -->
+    <rect x="372" y="404" width="280" height="34" rx="17" fill="#00897B"/>
+    <rect x="372" y="482" width="280" height="34" rx="17" fill="#00897B"/>
+    <rect x="372" y="560" width="186" height="34" rx="17" fill="#00897B"/>
+  </g>
+</svg>
