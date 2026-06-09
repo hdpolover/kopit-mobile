@@ -25,6 +25,12 @@ class ClipboardLoaded extends ClipboardState {
   /// Distinct clip types present in storage, for building filter chips.
   final List<String> availableTypes;
 
+  /// Whether multi-select mode is active.
+  final bool isSelectionMode;
+
+  /// Ids of the currently selected clips.
+  final Set<int> selectedIds;
+
   const ClipboardLoaded(
     this.items, {
     this.hasMore = false,
@@ -33,6 +39,8 @@ class ClipboardLoaded extends ClipboardState {
     this.isLoadingMore = false,
     this.currentFilter,
     this.availableTypes = const [],
+    this.isSelectionMode = false,
+    this.selectedIds = const {},
   });
 
   ClipboardLoaded copyWith({
@@ -43,6 +51,8 @@ class ClipboardLoaded extends ClipboardState {
     bool? isLoadingMore,
     String? currentFilter,
     List<String>? availableTypes,
+    bool? isSelectionMode,
+    Set<int>? selectedIds,
   }) {
     return ClipboardLoaded(
       items ?? this.items,
@@ -52,6 +62,8 @@ class ClipboardLoaded extends ClipboardState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       currentFilter: currentFilter ?? this.currentFilter,
       availableTypes: availableTypes ?? this.availableTypes,
+      isSelectionMode: isSelectionMode ?? this.isSelectionMode,
+      selectedIds: selectedIds ?? this.selectedIds,
     );
   }
 
@@ -64,6 +76,8 @@ class ClipboardLoaded extends ClipboardState {
         isLoadingMore,
         currentFilter,
         availableTypes,
+        isSelectionMode,
+        selectedIds,
       ];
 }
 

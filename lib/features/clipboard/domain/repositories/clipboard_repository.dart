@@ -18,6 +18,7 @@ abstract class ClipboardRepository {
     bool? isSensitive,
   });
   Future<void> deleteClipboardItem(int id);
+  Future<void> deleteClips(List<int> ids);
   Future<void> updateClipboardContent(int id, String content);
   Future<void> togglePin(int id);
   Future<void> deleteAllClipboardItems();

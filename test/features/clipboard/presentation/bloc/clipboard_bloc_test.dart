@@ -12,6 +12,7 @@ import 'package:kopit/features/clipboard/domain/usecases/search_clipboard_items.
 import 'package:kopit/features/clipboard/domain/usecases/toggle_pin_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/update_clipboard_item.dart';
 import 'package:kopit/features/clipboard/domain/usecases/get_distinct_types.dart';
+import 'package:kopit/features/clipboard/domain/usecases/delete_clipboard_items.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_bloc.dart';
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_event.dart' as clipboard_events;
 import 'package:kopit/features/clipboard/presentation/bloc/clipboard_state.dart';
@@ -32,6 +33,7 @@ import 'clipboard_bloc_test.mocks.dart';
   IncrementCopyCount,
   UpdateClipboardItem,
   GetDistinctTypes,
+  DeleteClipboardItems,
 ])
 void main() {
   late ClipboardBloc clipboardBloc;
@@ -45,6 +47,7 @@ void main() {
   late MockIncrementCopyCount mockIncrementCopyCount;
   late MockUpdateClipboardItem mockUpdateClipboardItem;
   late MockGetDistinctTypes mockGetDistinctTypes;
+  late MockDeleteClipboardItems mockDeleteClipboardItems;
 
   setUp(() {
     provideDummy<Either<Failure, void>>(const Right(null));
@@ -60,10 +63,13 @@ void main() {
     mockIncrementCopyCount = MockIncrementCopyCount();
     mockUpdateClipboardItem = MockUpdateClipboardItem();
     mockGetDistinctTypes = MockGetDistinctTypes();
+    mockDeleteClipboardItems = MockDeleteClipboardItems();
 
     when(mockPerformMaintenance(any)).thenAnswer((_) async => const Right(null));
     when(mockGetDistinctTypes()).thenAnswer((_) async => <String>[]);
     when(mockUpdateClipboardItem(any))
+        .thenAnswer((_) async => const Right(null));
+    when(mockDeleteClipboardItems(any))
         .thenAnswer((_) async => const Right(null));
 
     clipboardBloc = ClipboardBloc(
@@ -77,6 +83,7 @@ void main() {
       mockIncrementCopyCount,
       mockUpdateClipboardItem,
       mockGetDistinctTypes,
+      mockDeleteClipboardItems,
     );
   });
 
@@ -214,6 +221,36 @@ void main() {
           typeFilter: 'url',
         ),
       ).called(1);
+    },
+  );
+
+  blocTest<ClipboardBloc, ClipboardState>(
+    'ToggleItemSelection selects an item and enters selection mode',
+    seed: () => ClipboardLoaded(tClipboardList),
+    build: () => clipboardBloc,
+    act: (bloc) => bloc.add(const clipboard_events.ToggleItemSelection(1)),
+    expect: () => [
+      ClipboardLoaded(tClipboardList, isSelectionMode: true, selectedIds: const {1}),
+    ],
+  );
+
+  blocTest<ClipboardBloc, ClipboardState>(
+    'DeleteSelectedItems deletes the selected ids via the usecase',
+    seed: () => ClipboardLoaded(tClipboardList),
+    build: () {
+      when(mockDeleteClipboardItems(any))
+          .thenAnswer((_) async => const Right(null));
+      return clipboardBloc;
+    },
+    act: (bloc) {
+      bloc.add(const clipboard_events.ToggleItemSelection(1));
+      bloc.add(const clipboard_events.DeleteSelectedItems());
+    },
+    verify: (bloc) {
+      final captured =
+          verify(mockDeleteClipboardItems(captureAny)).captured.single
+              as List<int>;
+      expect(captured, [1]);
     },
   );
 

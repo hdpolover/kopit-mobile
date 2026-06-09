@@ -11,6 +11,7 @@ import '../../domain/usecases/toggle_pin_item.dart' as usecase;
 import '../../domain/usecases/increment_copy_count.dart' as usecase;
 import '../../domain/usecases/update_clipboard_item.dart' as usecase;
 import '../../domain/usecases/get_distinct_types.dart' as usecase;
+import '../../domain/usecases/delete_clipboard_items.dart' as usecase;
 import '../../../../core/usecases/usecase.dart';
 import 'clipboard_event.dart';
 import 'clipboard_state.dart';
@@ -27,6 +28,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   final usecase.IncrementCopyCount _incrementCopyCount;
   final usecase.UpdateClipboardItem _updateClipboardItem;
   final usecase.GetDistinctTypes _getDistinctTypes;
+  final usecase.DeleteClipboardItems _deleteClipboardItems;
 
   StreamSubscription? _clipboardSubscription;
   static const int _initialLimit = 20;
@@ -36,6 +38,8 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   SortOrder _currentSortOrder = SortOrder.newest;
   String? _currentTypeFilter;
   List<String> _availableTypes = const [];
+  bool _selectionMode = false;
+  Set<int> _selectedIds = const {};
 
   ClipboardBloc(
     this._getClipboardItems,
@@ -48,6 +52,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     this._incrementCopyCount,
     this._updateClipboardItem,
     this._getDistinctTypes,
+    this._deleteClipboardItems,
   ) : super(const ClipboardLoading()) {
     on<LoadClipboardItems>(_onLoadClipboardItems);
     on<LoadMoreClipboardItems>(_onLoadMoreClipboardItems);
@@ -55,6 +60,9 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     on<DeleteClipboardItem>(_onDeleteClipboardItem);
     on<EditClipboardItem>(_onEditClipboardItem);
     on<FilterClipboardItems>(_onFilterClipboardItems);
+    on<ToggleSelectionMode>(_onToggleSelectionMode);
+    on<ToggleItemSelection>(_onToggleItemSelection);
+    on<DeleteSelectedItems>(_onDeleteSelectedItems);
     on<TogglePinItem>(_onTogglePinItem);
     on<CopyClipboardItem>(_onCopyClipboardItem);
     on<SearchClipboardItems>(_onSearchClipboardItems);
@@ -92,6 +100,8 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
         isLoadingMore: false,
         currentFilter: _currentTypeFilter,
         availableTypes: _availableTypes,
+        isSelectionMode: _selectionMode,
+        selectedIds: _selectedIds,
       ),
     );
   }
@@ -105,8 +115,58 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     _currentLimit = _initialLimit;
     _currentSortOrder = SortOrder.newest;
     _currentTypeFilter = null;
+    _clearSelection();
     _availableTypes = await _getDistinctTypes();
     _startStream();
+  }
+
+  void _clearSelection() {
+    _selectionMode = false;
+    _selectedIds = const {};
+  }
+
+  void _onToggleSelectionMode(
+    ToggleSelectionMode event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final current = state;
+    if (current is! ClipboardLoaded) return;
+    _selectionMode = !_selectionMode;
+    if (!_selectionMode) _selectedIds = const {};
+    emit(current.copyWith(
+      isSelectionMode: _selectionMode,
+      selectedIds: _selectedIds,
+    ));
+  }
+
+  void _onToggleItemSelection(
+    ToggleItemSelection event,
+    Emitter<ClipboardState> emit,
+  ) {
+    final current = state;
+    if (current is! ClipboardLoaded) return;
+    final next = Set<int>.from(_selectedIds);
+    if (!next.remove(event.id)) next.add(event.id);
+    _selectedIds = next;
+    _selectionMode = next.isNotEmpty;
+    emit(current.copyWith(
+      isSelectionMode: _selectionMode,
+      selectedIds: _selectedIds,
+    ));
+  }
+
+  Future<void> _onDeleteSelectedItems(
+    DeleteSelectedItems event,
+    Emitter<ClipboardState> emit,
+  ) async {
+    final ids = _selectedIds.toList();
+    _clearSelection();
+    if (ids.isEmpty) return;
+    final result = await _deleteClipboardItems(ids);
+    result.fold(
+      (failure) => emit(ClipboardError(failure.message)),
+      (_) {}, // stream re-emits the trimmed list with selection cleared
+    );
   }
 
   void _onEditClipboardItem(
@@ -128,6 +188,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   ) async {
     _currentTypeFilter = event.type;
     _currentLimit = _initialLimit;
+    _clearSelection();
     // Refresh available types in case the data changed since last load.
     _availableTypes = await _getDistinctTypes();
     _startStream();
@@ -199,6 +260,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
     }
 
     _clipboardSubscription?.cancel();
+    _clearSelection();
     emit(const ClipboardLoading());
 
     final result = await _searchClipboardItems(event.query);
@@ -214,6 +276,7 @@ class ClipboardBloc extends Bloc<ClipboardEvent, ClipboardState> {
   ) {
     _currentSortOrder = event.order;
     _currentLimit = _initialLimit;
+    _clearSelection();
     _startStream();
   }
 

@@ -12,12 +12,16 @@ class ClipboardList extends StatelessWidget {
   final List<ClipboardItem> items;
   final bool hasMore;
   final bool isLoadingMore;
+  final bool isSelectionMode;
+  final Set<int> selectedIds;
 
   const ClipboardList({
     super.key,
     required this.items,
     this.hasMore = false,
     this.isLoadingMore = false,
+    this.isSelectionMode = false,
+    this.selectedIds = const {},
   });
 
   @override
@@ -77,9 +81,21 @@ class ClipboardList extends StatelessWidget {
               },
               child: ClipboardItemWidget(
                 item: item,
-                onTap: () => _showDetails(context, item),
+                selectionMode: isSelectionMode,
+                isSelected: selectedIds.contains(item.id),
+                onTap: () {
+                  if (isSelectionMode) {
+                    context
+                        .read<ClipboardBloc>()
+                        .add(ToggleItemSelection(item.id));
+                  } else {
+                    _showDetails(context, item);
+                  }
+                },
                 onCopy: () => _handleCopy(context, item),
-                onLongPress: () => _showDetails(context, item),
+                onLongPress: () {
+                  context.read<ClipboardBloc>().add(ToggleItemSelection(item.id));
+                },
                 onPinToggle: () {
                   context.read<ClipboardBloc>().add(TogglePinItem(item.id));
                 },

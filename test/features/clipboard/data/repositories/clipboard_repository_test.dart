@@ -193,6 +193,25 @@ void main() {
     expect(types.toSet(), {'text', 'url'});
   });
 
+  test('deleteClips removes multiple clips at once', () async {
+    await repository.addClipboardItem('a');
+    await repository.addClipboardItem('b');
+    await repository.addClipboardItem('c');
+    final all = await repository.getAllClips();
+    final idsToDelete = all.take(2).map((c) => c.id).toList();
+
+    await repository.deleteClips(idsToDelete);
+
+    final remaining = await repository.getAllClips();
+    expect(remaining.length, 1);
+  });
+
+  test('deleteClips with an empty list is a no-op', () async {
+    await repository.addClipboardItem('keep');
+    await repository.deleteClips([]);
+    expect((await repository.getAllClips()).length, 1);
+  });
+
   test('getAllClips returns every stored clip', () async {
     await repository.addClipboardItem('one');
     await repository.addClipboardItem('two');

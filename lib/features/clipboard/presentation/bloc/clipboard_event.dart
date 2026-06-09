@@ -53,6 +53,26 @@ class FilterClipboardItems extends ClipboardEvent {
   List<Object?> get props => [type];
 }
 
+/// Enters/exits multi-select mode. Exiting clears the selection.
+class ToggleSelectionMode extends ClipboardEvent {
+  const ToggleSelectionMode();
+}
+
+/// Toggles one clip's membership in the selection (and enters selection mode).
+class ToggleItemSelection extends ClipboardEvent {
+  final int id;
+
+  const ToggleItemSelection(this.id);
+
+  @override
+  List<Object> get props => [id];
+}
+
+/// Deletes every currently selected clip, then exits selection mode.
+class DeleteSelectedItems extends ClipboardEvent {
+  const DeleteSelectedItems();
+}
+
 class TogglePinItem extends ClipboardEvent {
   final int id;
 

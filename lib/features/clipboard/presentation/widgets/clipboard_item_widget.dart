@@ -10,6 +10,8 @@ class ClipboardItemWidget extends StatefulWidget {
   final VoidCallback onLongPress;
   final VoidCallback onPinToggle;
   final VoidCallback onCopy;
+  final bool selectionMode;
+  final bool isSelected;
 
   const ClipboardItemWidget({
     super.key,
@@ -18,6 +20,8 @@ class ClipboardItemWidget extends StatefulWidget {
     required this.onLongPress,
     required this.onPinToggle,
     required this.onCopy,
+    this.selectionMode = false,
+    this.isSelected = false,
   });
 
   @override
@@ -47,19 +51,27 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
     return Card(
       clipBehavior: Clip.hardEdge,
       elevation: 0,
+      color: widget.isSelected
+          ? context.colorScheme.primaryContainer.withValues(alpha: 0.4)
+          : null,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2), // Tighter vertical margin
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: context.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          color: widget.isSelected
+              ? context.colorScheme.primary
+              : context.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          width: widget.isSelected ? 1.5 : 1,
         ),
       ),
       child: InkWell(
-        onTap: _isObscured ? () {
-          setState(() {
-            _isObscured = false;
-          });
-        } : widget.onTap,
+        onTap: (!widget.selectionMode && _isObscured)
+            ? () {
+                setState(() {
+                  _isObscured = false;
+                });
+              }
+            : widget.onTap,
         onLongPress: widget.onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(10), // Tighter padding
@@ -70,6 +82,20 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (widget.selectionMode) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10, top: 2),
+                      child: Icon(
+                        widget.isSelected
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: widget.isSelected
+                            ? context.colorScheme.primary
+                            : context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

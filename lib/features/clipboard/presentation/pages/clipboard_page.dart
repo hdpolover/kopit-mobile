@@ -56,6 +56,30 @@ class _ClipboardViewState extends State<ClipboardView> {
     super.dispose();
   }
 
+  void _confirmBulkDelete(BuildContext context, int count) {
+    final bloc = context.read<ClipboardBloc>();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete $count clip${count == 1 ? '' : 's'}?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              bloc.add(const DeleteSelectedItems());
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -70,6 +94,10 @@ class _ClipboardViewState extends State<ClipboardView> {
         builder: (context, state) {
           final double topPadding = MediaQuery.of(context).padding.top;
           const double toolbarHeight = 64;
+          final bool selectionMode =
+              state is ClipboardLoaded && state.isSelectionMode;
+          final int selectedCount =
+              state is ClipboardLoaded ? state.selectedIds.length : 0;
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -80,31 +108,57 @@ class _ClipboardViewState extends State<ClipboardView> {
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  floating: false,
-                  snap: false,
-                  toolbarHeight: toolbarHeight, // Increase height for M3 style comfort
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 2), // Visual adjustment
-                          child: ClipboardSearchField(
-                            key: const ValueKey('search_field'),
-                            controller: _searchController,
+                if (selectionMode)
+                  SliverAppBar(
+                    pinned: true,
+                    toolbarHeight: toolbarHeight,
+                    leading: IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Cancel',
+                      onPressed: () => context
+                          .read<ClipboardBloc>()
+                          .add(const ToggleSelectionMode()),
+                    ),
+                    title: Text('$selectedCount selected'),
+                    actions: [
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Delete selected',
+                        onPressed: selectedCount == 0
+                            ? null
+                            : () => _confirmBulkDelete(context, selectedCount),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                  )
+                else
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    snap: false,
+                    toolbarHeight: toolbarHeight, // Increase height for M3 style comfort
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 2), // Visual adjustment
+                            child: ClipboardSearchField(
+                              key: const ValueKey('search_field'),
+                              controller: _searchController,
+                            ),
                           ),
                         ),
-                      ),
-                       const SizedBox(width: 8),
+                         const SizedBox(width: 8),
+                      ],
+                    ),
+                    actions: [
+                       const ClipboardSortMenu(),
+                       const SizedBox(width: 8), // Right padding for actions
                     ],
                   ),
-                  actions: [
-                     const ClipboardSortMenu(),
-                     const SizedBox(width: 8), // Right padding for actions
-                  ],
-                ),
-                if (state is ClipboardLoaded && !state.isSearchResult) ...[
+                if (state is ClipboardLoaded &&
+                    !state.isSearchResult &&
+                    !state.isSelectionMode) ...[
                   const SliverToBoxAdapter(child: KeyboardSetupBanner()),
                   SliverToBoxAdapter(
                     child: ClipboardFilterChips(
@@ -124,6 +178,8 @@ class _ClipboardViewState extends State<ClipboardView> {
                       items: state.items,
                       hasMore: state.hasMore,
                       isLoadingMore: state.isLoadingMore,
+                      isSelectionMode: state.isSelectionMode,
+                      selectedIds: state.selectedIds,
                     ),
                   ClipboardError() => SliverFillRemaining(
                       child: Center(

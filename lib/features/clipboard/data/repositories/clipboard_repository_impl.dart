@@ -285,6 +285,12 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   }
 
   @override
+  Future<void> deleteClips(List<int> ids) async {
+    if (ids.isEmpty) return;
+    await (_db.delete(_db.clipboardClips)..where((t) => t.id.isIn(ids))).go();
+  }
+
+  @override
   Future<void> updateClipboardContent(int id, String content) async {
     final trimmed = content.trim();
 
