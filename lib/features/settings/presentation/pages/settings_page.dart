@@ -1,6 +1,13 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../../core/di/injection.dart';
+import '../../../clipboard/data/backup_service.dart';
 import '../../../clipboard/presentation/widgets/clipboard_delete_all_dialog.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
@@ -93,6 +100,18 @@ class SettingsView extends StatelessWidget {
               const Divider(),
               _buildSectionHeader(context, 'Data Management'),
               ListTile(
+                leading: const Icon(Icons.upload_file_outlined),
+                title: const Text('Export backup'),
+                subtitle: const Text('Save all clips to a JSON file'),
+                onTap: () => _exportBackup(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.download_outlined),
+                title: const Text('Import backup'),
+                subtitle: const Text('Restore clips from a JSON file'),
+                onTap: () => _importBackup(context),
+              ),
+              ListTile(
                 leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
                 title: Text(
                   'Delete All Clips', 
@@ -127,6 +146,50 @@ class SettingsView extends StatelessWidget {
   
   void _showDeleteDialog(BuildContext context) {
      ClipboardDeleteAllDialog.show(context);
+  }
+
+  Future<void> _exportBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final json = await getIt<BackupService>().exportJson();
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/kopit_backup.json');
+      await file.writeAsString(json);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/json')],
+        text: 'Kopit clipboard backup',
+      );
+    } on Exception catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
+    }
+  }
+
+  Future<void> _importBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      final path = result?.files.single.path;
+      if (path == null) return; // user cancelled
+
+      final content = await File(path).readAsString();
+      final res = await getIt<BackupService>().importJson(content);
+      if (!res.isValid) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Invalid backup file')),
+        );
+        return;
+      }
+      final skippedNote =
+          res.skipped > 0 ? ' (${res.skipped} duplicates skipped)' : '';
+      messenger.showSnackBar(
+        SnackBar(content: Text('Imported ${res.imported} clips$skippedNote')),
+      );
+    } on Exception catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    }
   }
 
   Widget _buildSectionHeader(BuildContext context, String title) {

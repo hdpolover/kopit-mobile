@@ -10,6 +10,8 @@ abstract class ClipboardRepository {
   });
   Future<int> getTotalCount();
   Future<List<String>> getDistinctTypes();
+  Future<List<ClipboardItem>> getAllClips();
+  Future<int> importClips(List<ClipboardItem> items);
   Future<void> addClipboardItem(
     String content, {
     String? type,

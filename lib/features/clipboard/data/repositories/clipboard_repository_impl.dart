@@ -93,6 +93,57 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
   }
 
   @override
+  Future<List<ClipboardItem>> getAllClips() async {
+    final rows = await (_db.select(_db.clipboardClips)
+          ..orderBy([
+            (t) =>
+                OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+          ]))
+        .get();
+    return rows
+        .map(
+          (row) => ClipboardItem(
+            id: row.id,
+            content: row.content,
+            createdAt: row.createdAt,
+            isPinned: row.isPinned,
+            category: row.category,
+            type: row.type ?? 'text',
+            isSensitive: row.isSensitive ?? false,
+            summary: row.summary,
+            copyCount: row.copyCount ?? 0,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<int> importClips(List<ClipboardItem> items) async {
+    int inserted = 0;
+    for (final item in items) {
+      final trimmed = item.content.trim();
+      if (trimmed.isEmpty) continue;
+      // Skip clips already present (dedup by exact content).
+      if (await contentExists(trimmed)) continue;
+
+      await _db.into(_db.clipboardClips).insert(
+            ClipboardClipsCompanion.insert(
+              content: trimmed,
+              createdAt: item.createdAt,
+              isPinned: Value(item.isPinned),
+              category: Value(item.category),
+              type: Value(item.type),
+              isSensitive: Value(item.isSensitive),
+              summary: Value(item.summary),
+              copyCount: Value(item.copyCount),
+            ),
+          );
+      inserted++;
+    }
+    return inserted;
+  }
+
+  @override
   Future<bool> contentExists(String content) async {
     final result =
         await (_db.select(_db.clipboardClips)

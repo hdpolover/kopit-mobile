@@ -1,5 +1,6 @@
 import 'package:kopit/core/database/app_database.dart';
 import 'package:kopit/features/clipboard/data/repositories/clipboard_repository_impl.dart';
+import 'package:kopit/features/clipboard/domain/entities/clipboard_item.dart';
 import 'package:kopit/core/utils/classification_service.dart';
 import 'package:kopit/core/services/gemini_service.dart';
 import 'package:kopit/core/enums/clip_type.dart';
@@ -190,5 +191,40 @@ void main() {
 
     final types = await repository.getDistinctTypes();
     expect(types.toSet(), {'text', 'url'});
+  });
+
+  test('getAllClips returns every stored clip', () async {
+    await repository.addClipboardItem('one');
+    await repository.addClipboardItem('two');
+
+    final all = await repository.getAllClips();
+    expect(all.length, 2);
+  });
+
+  test('importClips inserts new clips, preserves metadata, skips duplicates',
+      () async {
+    await repository.addClipboardItem('existing');
+
+    final imported = await repository.importClips([
+      ClipboardItem(id: 0, content: 'existing', createdAt: DateTime(2024)),
+      ClipboardItem(
+        id: 0,
+        content: 'fresh',
+        createdAt: DateTime(2024, 5, 6),
+        isPinned: true,
+        type: 'url',
+        copyCount: 4,
+      ),
+    ]);
+
+    expect(imported, 1); // duplicate skipped
+
+    final all = await repository.getAllClips();
+    expect(all.length, 2);
+    final fresh = all.firstWhere((c) => c.content == 'fresh');
+    expect(fresh.isPinned, isTrue);
+    expect(fresh.type, 'url');
+    expect(fresh.copyCount, 4);
+    expect(fresh.createdAt, DateTime(2024, 5, 6));
   });
 }
