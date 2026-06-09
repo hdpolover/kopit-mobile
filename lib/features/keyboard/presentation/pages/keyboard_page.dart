@@ -109,6 +109,13 @@ class _KeyboardViewState extends State<KeyboardView> {
                           });
                         },
                       ),
+                      IconButton(
+                        tooltip: 'Switch keyboard',
+                        icon: const Icon(Icons.keyboard_outlined, size: 18, color: Colors.white54),
+                        onPressed: () {
+                          KeyboardPage.platform.invokeMethod('switchKeyboard');
+                        },
+                      ),
                     ],
                   ),
             ),

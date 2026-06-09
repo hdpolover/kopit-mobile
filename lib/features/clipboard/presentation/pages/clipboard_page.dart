@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_loader.dart';
 import '../bloc/clipboard_bloc.dart';
 import '../bloc/clipboard_event.dart';
 import '../bloc/clipboard_state.dart';
+import '../../../keyboard/presentation/widgets/keyboard_setup_banner.dart';
 import '../widgets/clipboard_drawer.dart';
 import '../widgets/clipboard_empty_view.dart';
 import '../widgets/clipboard_filter_chips.dart';
@@ -103,13 +104,15 @@ class _ClipboardViewState extends State<ClipboardView> {
                      const SizedBox(width: 8), // Right padding for actions
                   ],
                 ),
-                if (state is ClipboardLoaded && !state.isSearchResult)
+                if (state is ClipboardLoaded && !state.isSearchResult) ...[
+                  const SliverToBoxAdapter(child: KeyboardSetupBanner()),
                   SliverToBoxAdapter(
                     child: ClipboardFilterChips(
                       availableTypes: state.availableTypes,
                       currentFilter: state.currentFilter,
                     ),
                   ),
+                ],
                 switch (state) {
                   ClipboardLoading() =>
                     const SliverFillRemaining(child: Center(child: AppLoader())),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../clipboard/presentation/widgets/clipboard_delete_all_dialog.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
@@ -59,6 +60,15 @@ class SettingsView extends StatelessWidget {
                     DropdownMenuItem(value: 0, child: Text('Never')),
                   ],
                 ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.keyboard_alt_outlined),
+                title: const Text('Quick-paste keyboard'),
+                subtitle: const Text(
+                  'Paste saved clips into any app via the Kopit keyboard',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/keyboard-setup'),
               ),
               const Divider(),
               _buildSectionHeader(context, 'AI & Intelligence'),

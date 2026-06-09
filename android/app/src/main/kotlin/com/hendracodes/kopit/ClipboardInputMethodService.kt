@@ -3,6 +3,7 @@ package com.hendracodes.kopit
 import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,6 +18,7 @@ class ClipboardInputMethodService : InputMethodService() {
     private var flutterView: FlutterView? = null
     private val ENGINE_ID = "clipboard_keyboard_engine"
     private val CHANNEL = "com.hendracodes.kopit/keyboard"
+    private val KEYBOARD_HEIGHT_DP = 280
 
     override fun onCreate() {
         super.onCreate()
@@ -41,17 +43,24 @@ class ClipboardInputMethodService : InputMethodService() {
             // Setup Method Channel
             flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
                  MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
-                     if (call.method == "commitText") {
-                         val text = call.argument<String>("text")
-                         val inputConnection = currentInputConnection
-                         if (inputConnection != null && text != null) {
-                             inputConnection.commitText(text, 1)
-                             result.success(true)
-                         } else {
-                             result.error("NO_INPUT", "Input connection or text is null", null)
+                     when (call.method) {
+                         "commitText" -> {
+                             val text = call.argument<String>("text")
+                             val inputConnection = currentInputConnection
+                             if (inputConnection != null && text != null) {
+                                 inputConnection.commitText(text, 1)
+                                 result.success(true)
+                             } else {
+                                 result.error("NO_INPUT", "Input connection or text is null", null)
+                             }
                          }
-                     } else {
-                         result.notImplemented()
+                         // Let the user jump back to their normal keyboard.
+                         "switchKeyboard" -> {
+                             val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                             imm.showInputMethodPicker()
+                             result.success(true)
+                         }
+                         else -> result.notImplemented()
                      }
                  }
             }
@@ -71,10 +80,12 @@ class ClipboardInputMethodService : InputMethodService() {
             flutterView?.attachToFlutterEngine(engine)
         }
 
-        // We need to set layout params to ensure it takes space
+        // Size the keyboard in density-independent pixels so it looks the same
+        // across screen densities (a raw pixel height does not).
+        val heightPx = (KEYBOARD_HEIGHT_DP * resources.displayMetrics.density).toInt()
         flutterView?.layoutParams = FrameLayout.LayoutParams(
-             ViewGroup.LayoutParams.MATCH_PARENT, 
-             800 // Hardcoded height for now.
+             ViewGroup.LayoutParams.MATCH_PARENT,
+             heightPx
         )
 
         return flutterView!!

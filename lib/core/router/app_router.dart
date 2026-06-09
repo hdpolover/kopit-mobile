@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/chat/presentation/pages/chat_page.dart';
 import '../../features/clipboard/presentation/pages/clipboard_page.dart';
+import '../../features/keyboard/presentation/pages/keyboard_setup_page.dart';
 import '../../features/settings/presentation/pages/help_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 
@@ -26,6 +27,10 @@ class AppRouter {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/keyboard-setup',
+        builder: (context, state) => const KeyboardSetupPage(),
       ),
       GoRoute(
         path: '/help',
