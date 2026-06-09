@@ -94,7 +94,7 @@ class _ChatReferencesSheetState extends State<ChatReferencesSheet> {
               width: 32,
               height: 4,
               decoration: BoxDecoration(
-                color: context.colorScheme.outlineVariant.withOpacity(0.4),
+                color: context.colorScheme.outlineVariant.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

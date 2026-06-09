@@ -161,7 +161,7 @@ class _KeyboardViewState extends State<KeyboardView> {
                                                 Text(
                                                   '•••• •••• ••••',
                                                   style: TextStyle(
-                                                    color: Colors.white.withOpacity(0.5),
+                                                    color: Colors.white.withValues(alpha: 0.5),
                                                     fontSize: 14,
                                                     letterSpacing: 2,
                                                     fontWeight: FontWeight.w900
@@ -184,7 +184,7 @@ class _KeyboardViewState extends State<KeyboardView> {
                                                 clip.summary!,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 10, fontStyle: FontStyle.italic),
+                                                style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 10, fontStyle: FontStyle.italic),
                                               ),
                                             ),
                                        ],

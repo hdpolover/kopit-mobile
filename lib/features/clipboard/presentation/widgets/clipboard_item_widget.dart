@@ -140,8 +140,8 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
                   if (widget.item.isSensitive) ...[
                      _buildBadge(
                       context, 
-                      'SENSITIVE', 
-                      Colors.red.withOpacity(0.1), 
+                      'SENSITIVE',
+                      Colors.red.withValues(alpha: 0.1),
                       Colors.red,
                       icon: Icons.lock_outline,
                     ),
@@ -151,13 +151,13 @@ class _ClipboardItemWidgetState extends State<ClipboardItemWidget> {
                   Icon(
                     Icons.access_time,
                     size: 10,
-                    color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
+                    color: context.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
                   const SizedBox(width: 2),
                   Text(
                     timeago.format(widget.item.createdAt.toLocal()),
                     style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
+                      color: context.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                       fontSize: 10,
                     ),
                   ),

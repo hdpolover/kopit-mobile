@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../domain/entities/chat_message.dart';
 
@@ -63,24 +62,24 @@ class ChatMessageBubble extends StatelessWidget {
                 listBullet: TextStyle(color: textColor),
                 strong: TextStyle(color: textColor, fontWeight: FontWeight.bold),
                 em: TextStyle(color: textColor, fontStyle: FontStyle.italic),
-                blockquote: TextStyle(color: textColor.withOpacity(0.8)),
+                blockquote: TextStyle(color: textColor.withValues(alpha: 0.8)),
                 code: TextStyle(
-                  backgroundColor: isUser ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.05),
+                  backgroundColor: isUser ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.05),
                   color: textColor,
                   fontFamily: 'monospace',
                   fontSize: 13,
                 ),
                 codeblockDecoration: BoxDecoration(
-                   color: isUser ? Colors.black.withOpacity(0.1) : (theme.brightness == Brightness.light ? Colors.white : Colors.black26),
+                   color: isUser ? Colors.black.withValues(alpha: 0.1) : (theme.brightness == Brightness.light ? Colors.white : Colors.black26),
                    borderRadius: BorderRadius.circular(8),
-                   border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                   border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
                 ),
               ),
             ),
             ),
             if (referencedIds.isNotEmpty) ...[
                const SizedBox(height: 12),
-               Divider(height: 1, color: textColor.withOpacity(0.2)),
+               Divider(height: 1, color: textColor.withValues(alpha: 0.2)),
                const SizedBox(height: 8),
                InkWell(
                  onTap: () {
@@ -95,18 +94,18 @@ class ChatMessageBubble extends StatelessWidget {
                  child: Row(
                    mainAxisSize: MainAxisSize.min,
                    children: [
-                     Icon(Icons.list_alt, size: 16, color: textColor.withOpacity(0.8)),
+                     Icon(Icons.list_alt, size: 16, color: textColor.withValues(alpha: 0.8)),
                      const SizedBox(width: 6),
                      Text(
                        'View ${referencedIds.length} referenced items',
                        style: TextStyle(
-                         color: textColor.withOpacity(0.9),
+                         color: textColor.withValues(alpha: 0.9),
                          fontSize: 12,
                          fontWeight: FontWeight.w600,
                        ),
                      ),
                      const SizedBox(width: 4),
-                     Icon(Icons.arrow_forward_ios, size: 10, color: textColor.withOpacity(0.6)),
+                     Icon(Icons.arrow_forward_ios, size: 10, color: textColor.withValues(alpha: 0.6)),
                    ],
                  ),
                ),

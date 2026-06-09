@@ -74,6 +74,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        // Force InkRipple: the Material 3 default InkSparkle splash loads a
+        // fragment shader asset that isn't bundled in the headless test env,
+        // and tapping/long-pressing below would otherwise throw on it.
+        theme: ThemeData(splashFactory: InkRipple.splashFactory),
         home: Scaffold(
           body: ClipboardItemWidget(
             item: item,
