@@ -1,0 +1,18 @@
+# Release signing config for Kopit.
+#
+# 1. Copy this file to android/key.properties (already gitignored).
+# 2. Generate an upload keystore (run from the android/app directory):
+#
+#      keytool -genkey -v -keystore upload-keystore.jks \
+#        -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# 3. Fill in the values below. storeFile is resolved relative to android/app,
+#    so if you place upload-keystore.jks there, the filename alone is enough.
+#
+# NEVER commit key.properties or the .jks file. Back the keystore up securely —
+# losing it means you can no longer publish updates to the same Play listing.
+
+storePassword=your-keystore-password
+keyPassword=your-key-password
+keyAlias=upload
+storeFile=upload-keystore.jks
