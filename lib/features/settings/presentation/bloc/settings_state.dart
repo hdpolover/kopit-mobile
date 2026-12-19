@@ -6,7 +6,7 @@ class SettingsState extends Equatable {
   final bool isClipboardWatcherEnabled;
 
   const SettingsState({
-    this.isAiEnabled = true,
+    this.isAiEnabled = false,
     this.autoDeleteDays = 30,
     this.isClipboardWatcherEnabled = true,
   });

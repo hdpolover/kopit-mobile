@@ -23,7 +23,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
   void _onLoadSettings(LoadSettings event, Emitter<SettingsState> emit) {
     emit(SettingsState(
-      isAiEnabled: _prefs.getBool(_keyAiEnabled) ?? true,
+      isAiEnabled: _prefs.getBool(_keyAiEnabled) ?? false,
       autoDeleteDays: _prefs.getInt(_keyAutoDelete) ?? 30,
       isClipboardWatcherEnabled: _prefs.getBool(_keyWatcherEnabled) ?? true,
     ));

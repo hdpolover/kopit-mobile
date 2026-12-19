@@ -16,7 +16,7 @@ class ChatPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Security check: Check if AI is enabled before showing the page
     final prefs = getIt<SharedPreferences>();
-    final isAiEnabled = prefs.getBool('settings_ai_enabled') ?? true;
+    final isAiEnabled = prefs.getBool('settings_ai_enabled') ?? false;
 
     if (!isAiEnabled) {
       return Scaffold(

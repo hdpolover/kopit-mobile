@@ -118,6 +118,35 @@ void main() {
       expect(captured, contains('flutter@example.com'));
     });
 
+    test('never sends sensitive clips to Gemini', () async {
+      ClipboardItem clip(int id, String content, {bool sensitive = false}) =>
+          ClipboardItem(
+            id: id,
+            content: content,
+            createdAt: DateTime(2026, 1, 1),
+            isSensitive: sensitive,
+          );
+      final otp = clip(1, '482913', sensitive: true);
+      final card = clip(2, '4111 1111 1111 1111', sensitive: true);
+      final note = clip(3, 'grocery list');
+
+      when(mockClipboardRepo.searchClipboardItems(any))
+          .thenAnswer((_) async => [otp]);
+      when(mockClipboardRepo.getClipboardItems(limit: anyNamed('limit')))
+          .thenAnswer((_) => Stream.value([card, note]));
+
+      await sut.startNewSession();
+      await sut.sendMessage('What was my code?');
+
+      final captured = verify(mockGeminiService.generateContent(captureAny))
+          .captured
+          .first as String;
+
+      expect(captured, contains('grocery list'));
+      expect(captured, isNot(contains('482913')));
+      expect(captured, isNot(contains('4111 1111 1111 1111')));
+    });
+
     test('saves error message to DB when GeminiService throws', () async {
       when(mockGeminiService.generateContent(any))
           .thenThrow(Exception('Network error'));

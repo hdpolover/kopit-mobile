@@ -237,7 +237,7 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     }
 
     // Auto-Summarize for long text
-    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
+    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? false;
     final bool shouldSummarize = trimmed.length > 500 && finalType == ClipType.text && !finalIsSensitive && isAiEnabled;
 
     final id = await _db.into(_db.clipboardClips).insert(
@@ -333,7 +333,7 @@ class ClipboardRepositoryImpl implements ClipboardRepository {
     }
 
     // Re-summarize long text asynchronously, same rules as on insert.
-    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? true;
+    final bool isAiEnabled = _prefs.getBool('settings_ai_enabled') ?? false;
     final bool shouldSummarize = trimmed.length > 500 &&
         finalType == ClipType.text &&
         !finalIsSensitive &&

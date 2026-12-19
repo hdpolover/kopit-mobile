@@ -106,7 +106,9 @@ class ChatRepositoryImpl implements ChatRepository {
          composedClips[c.id] = c;
        }
        
-       final finalClips = composedClips.values.toList();
+       // Sensitive clips (OTPs, card numbers) never leave the device.
+       final finalClips =
+           composedClips.values.where((c) => !c.isSensitive).toList();
        // Sort by ID desc (proxy for recency) or just keep them as is
        // List context data
        if (finalClips.isNotEmpty) {
