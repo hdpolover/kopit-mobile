@@ -87,13 +87,15 @@ class ClassificationService {
     RegExp(r'\bxox[abprs]-[A-Za-z0-9-]{10,}'), // Slack
     RegExp(r'\bsk-[A-Za-z0-9_-]{20,}'), // OpenAI / Anthropic style
     RegExp(r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*'), // JWT
+    // URL with a password in it: scheme://user:password@host
+    RegExp(r'\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@', caseSensitive: false),
   ];
 
   // Single opaque tokens that are clearly something else, not a secret.
   static final List<RegExp> _notSecretTokenRegexes = [
     RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'), // URL with scheme
     RegExp(r'^www\.', caseSensitive: false),
-    RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$'), // email
+    RegExp(r'^[^@\s:]+@[^@\s]+\.[A-Za-z]{2,}$'), // email (a ':' before @ is user:password)
     RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?$', caseSensitive: false), // domain
     RegExp(r'^(~|\.{1,2})?/|^[A-Za-z]:\\'), // file path
     RegExp(r'^#[0-9a-fA-F]{3,8}$'), // hex colour

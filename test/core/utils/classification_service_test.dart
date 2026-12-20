@@ -57,6 +57,9 @@ void main() {
     'BTC address': '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
   };
 
+  sensitive['URL with password'] = 'https://admin:Hunter2pass@db.example.com/app';
+  sensitive['user:password@host'] = 'deploy:s3cretPass@example.com';
+
   group('sensitive', () {
     sensitive.forEach((name, value) {
       test(name, () async {

@@ -5,6 +5,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:injectable/injectable.dart';
 
+import '../utils/classification_service.dart';
+
 part 'app_database.g.dart';
 
 @DriftDatabase(
@@ -17,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -93,11 +95,33 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
               'CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_messages(session_id);');
         }
+
+        if (from < 7) {
+          // Secret detection added in v7: flag clips stored before it.
+          await reclassifyStoredSecrets();
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
       },
     );
+  }
+
+  /// Marks stored clips as sensitive when they look like keys, tokens or
+  /// passwords. Clips saved before detection existed were never flagged.
+  Future<void> reclassifyStoredSecrets() async {
+    final rows = await customSelect(
+      "SELECT id, content FROM clipboard_clips "
+      "WHERE COALESCE(is_sensitive, 0) = 0 AND COALESCE(type, '') != 'crypto'",
+    ).get();
+    for (final row in rows) {
+      if (!ClassificationService.looksSecret(row.read<String>('content'))) continue;
+      await customUpdate(
+        'UPDATE clipboard_clips SET is_sensitive = 1 WHERE id = ?',
+        variables: [Variable.withInt(row.read<int>('id'))],
+        updates: {clipboardClips},
+      );
+    }
   }
 }
 
