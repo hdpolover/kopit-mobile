@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:google_mlkit_entity_extraction/google_mlkit_entity_extraction.dart';
 import 'package:injectable/injectable.dart';
 import '../enums/clip_type.dart';
@@ -74,8 +76,86 @@ class ClassificationService {
      // For now, we assume the English model is default or auto-managed.
   }
 
-  Future<ClassificationResult> classify(String content) async {
+  // Secrets that are sensitive wherever they appear in a clip (e.g. inside an
+  // `export TOKEN=...` line or a URL query string).
+  static final List<RegExp> _secretRegexes = [
+    RegExp(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----'), // PEM, OpenSSH, PGP
+    RegExp(r'\b(?:AKIA|ASIA)[0-9A-Z]{16}\b'), // AWS access key id
+    RegExp(r'\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})'), // GitHub
+    RegExp(r'\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}'), // Stripe secret/restricted
+    RegExp(r'\bAIza[0-9A-Za-z_-]{35}'), // Google API key
+    RegExp(r'\bxox[abprs]-[A-Za-z0-9-]{10,}'), // Slack
+    RegExp(r'\bsk-[A-Za-z0-9_-]{20,}'), // OpenAI / Anthropic style
+    RegExp(r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*'), // JWT
+  ];
+
+  // Single opaque tokens that are clearly something else, not a secret.
+  static final List<RegExp> _notSecretTokenRegexes = [
+    RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'), // URL with scheme
+    RegExp(r'^www\.', caseSensitive: false),
+    RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$'), // email
+    RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?$', caseSensitive: false), // domain
+    RegExp(r'^(~|\.{1,2})?/|^[A-Za-z]:\\'), // file path
+    RegExp(r'^#[0-9a-fA-F]{3,8}$'), // hex colour
+    RegExp(r'^\+?[\d\s().-]+$'), // phone or number
+    RegExp(r'^[A-Za-z]+[.,!?;:]*$'), // plain word
+  ];
+
+  // Shannon entropy (bits/char) above which a 20+ char letter+digit token is
+  // treated as random. Random hex of 24+ chars stays above it (1st percentile
+  // ~3.07), while repetitive strings like `abc123abc123...` fall below.
+  static const double _entropyThreshold = 3.0;
+
+  /// Whether [content] looks like a secret: a known key/token format, a
+  /// password-like token, or a high-entropy token. Pattern based, so it
+  /// cannot recognise every secret.
+  static bool looksSecret(String content) {
     final trimmed = content.trim();
+    if (_secretRegexes.any((r) => r.hasMatch(trimmed))) return true;
+
+    // The rest only applies to a single opaque token.
+    if (trimmed.length < 8 || RegExp(r'\s').hasMatch(trimmed)) return false;
+    if (_notSecretTokenRegexes.any((r) => r.hasMatch(trimmed))) return false;
+
+    final hasLower = trimmed.contains(RegExp(r'[a-z]'));
+    final hasUpper = trimmed.contains(RegExp(r'[A-Z]'));
+    final hasDigit = trimmed.contains(RegExp(r'[0-9]'));
+    final hasSymbol = trimmed.contains(RegExp(r'[^A-Za-z0-9]'));
+    final classes = [hasLower, hasUpper, hasDigit, hasSymbol].where((c) => c).length;
+    if (trimmed.length <= 128 && classes >= 3) return true; // password-like
+
+    return trimmed.length >= 20 &&
+        (hasLower || hasUpper) &&
+        hasDigit &&
+        _shannonEntropy(trimmed) >= _entropyThreshold;
+  }
+
+  static double _shannonEntropy(String s) {
+    final counts = <int, int>{};
+    for (final c in s.codeUnits) {
+      counts[c] = (counts[c] ?? 0) + 1;
+    }
+    return counts.values.fold(0.0, (sum, n) {
+      final p = n / s.length;
+      return sum - p * math.log(p) / math.ln2;
+    });
+  }
+
+  Future<ClassificationResult> classify(String content) async {
+    final result = await _classifyType(content.trim());
+    // Crypto addresses are public by design; everything else gets the secret check.
+    if (result.isSensitive || result.type == ClipType.crypto || !looksSecret(content)) {
+      return result;
+    }
+    return ClassificationResult(
+      type: result.type,
+      isSensitive: true,
+      confidenceScore: result.confidenceScore,
+      entities: result.entities,
+    );
+  }
+
+  Future<ClassificationResult> _classifyType(String trimmed) async {
 
     // 1. Check Custom Regex first (Fastest)
     if (_hexColorRegex.hasMatch(trimmed) || _rgbColorRegex.hasMatch(trimmed)) {

@@ -59,10 +59,10 @@ class HelpPage extends StatelessWidget {
 
 ## 🤖 Kopit Assistant
 
-Kopit Assistant t clips to help you understand them at a glance.
+Kopit Assistant automatically summarizes long text clips to help you understand them at a glance.
 
 *   **Smart Summaries:** Summaries appear only for long paragraphs or articles.
-automatically summarizes long tex*   **Privacy First:** Sensitive content (like passwords, private keys, or credit card numbers) is **NEVER** processed by the Assistant.
+*   **Privacy First:** Clips that look sensitive (one-time codes, card numbers, keys and tokens, password-like strings) are detected automatically and kept out of the Assistant. Detection is pattern-based, so not every secret can be recognised.
 
 ---
 
@@ -78,7 +78,7 @@ Access your clips anywhere using the custom keyboard extension.
 
 ### Key Features
 *   **Instant Search:** Find clips specifically from the keyboard without opening the app.
-*   **Privacy Masking:** Sensitive clips are hidden with `••••` to prevent prying eyes in public spaces.
+*   **Privacy Masking:** Clips detected as sensitive are hidden with `••••` to prevent prying eyes in public spaces.
 *   **One-Tap Paste:** Tap any item to insert it directly into the text field.
 
 ---
@@ -88,7 +88,7 @@ Access your clips anywhere using the custom keyboard extension.
 Your privacy is our top priority.
 
 *   **Local Storage:** Your clipboard history stays on your device, stored in a secure local database.
-*   **Minimal Data Usage:** Network requests are made **only** for generating summaries of non-sensitive text.
+*   **Minimal Data Usage:** Network requests are made **only** for Assistant features (summaries and chat), and only with clips not detected as sensitive.
 *   **No Cloud Sync:** Your personal clips are never stored on external servers permanently.
 ''';
 }
